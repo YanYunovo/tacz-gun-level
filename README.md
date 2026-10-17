@@ -1,11 +1,11 @@
 # TACZ-元素升级（Fabric · tacz_gun_level）
 
-模组显示名 **「TACZ-元素升级」**，仓库 `tacz-element-upgrade`。
+模组显示名 **「TACZ-元素升级」**，仓库 `tacz-gun-level`（GitHub 的仓库名只收 ASCII，中文名只进标题与描述）。
 给 TACZ（永恒枪械工坊：零）全部枪械加 1~5 级等级系统，并提供“枪械升级台”“元素合成台”“芯片装配台”
 三台机器与各自 GUI：升级台重铸基础属性并解锁 LV3 撕裂弹 / LV5 永恒贯穿，
 元素合成台做元素核芯并给枪装元素，芯片装配台给枪装/拆战术芯片。
 
-同一套玩法的 **Forge 版在 `tacz-element-upgrade-forge` 仓库**（官方 TACZ 只在 Forge 更新，所以两边都要维护）；
+同一套玩法的 **Forge 版在 `tacz-gun-level-forge` 仓库**（官方 TACZ 只在 Forge 更新，所以两边都要维护）；
 那份的 README 记的是移植到 Forge 的平台差异（注册/映射/事件/mixin 装配）。
 
 ## 运行环境
