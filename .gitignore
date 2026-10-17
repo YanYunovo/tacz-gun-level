@@ -13,6 +13,11 @@ backups/
 # 图标抠底的中间产物与对照图（成品已进 src/main/resources）
 _chip_icons/
 
+# 从 TACZ jar 里取出的 bedrock 模型原件与它的转换中间件：第三方素材，只留本机做参照，
+# 现用的三台机器模型几何都在 tools/machine_assets/（自制素材，自己生成）
+tools/gun_smith_table.json
+tools/gun_upgrade_table_converted_model.json
+
 # 一次性构建/崩溃日志
 *.log
 err.txt
