@@ -235,7 +235,7 @@ sks +16.7%、ai_awp/m95 +10.5%、霰弹与火箭 ≈0（`python tools/_aurora.py
 游戏内入口：原版「选项」界面左上角的大类按钮 **「TACZ-元素升级」**（实例里没装 Mod Menu，只能自己挂），
 打开 `GunLevelOptionsScreen` 可以开关提示（`chipHintEnabled`）、微调高度，页面上那两行就是实际落点的预览，
 改动当场写回 `config/tacz-gun-level.json` 并立刻生效。**预览固定只画两行**（一把枪最多两颗芯片 = 最多两行），
-别改成 `Chip.values().length` —— 第九颗芯片时那样画就直接顶穿上面那排按钮了。
+别改成 `Chip.values().length` —— 芯片加到第九、第十颗时那样画就直接顶穿上面那排按钮了。
 入口那颗按钮用 `ScreenDrawableChildAccessor`（accessor mixin）调原版 `Screen#addDrawableChild` 挂，
 **不要**改回 `Screens.getButtons(screen).add(...)`：那个包装列表按 `drawables` 算追加下标，
 而原版「选项」标签页界面的 `drawables` 比 `children` 多一项，点标签就 `IndexOutOfBoundsException` 崩。
