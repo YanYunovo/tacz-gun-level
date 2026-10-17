@@ -1,0 +1,77 @@
+newmtl metal_dark
+Kd 0.1216 0.1412 0.1725
+Ka 0.08 0.08 0.08
+Ks 0.1 0.1 0.1
+Ns 12
+map_Kd ../textures/metal_dark.png
+
+newmtl metal_mid
+Kd 0.2235 0.2549 0.2941
+Ka 0.08 0.08 0.08
+Ks 0.1 0.1 0.1
+Ns 12
+map_Kd ../textures/metal_mid.png
+
+newmtl metal_light
+Kd 0.3961 0.4392 0.4784
+Ka 0.08 0.08 0.08
+Ks 0.1 0.1 0.1
+Ns 12
+map_Kd ../textures/metal_light.png
+
+newmtl gold
+Kd 0.8824 0.6510 0.1647
+Ka 0.08 0.08 0.08
+Ks 0.1 0.1 0.1
+Ns 12
+map_Kd ../textures/gold.png
+
+newmtl gold_dark
+Kd 0.5608 0.3569 0.0784
+Ka 0.08 0.08 0.08
+Ks 0.1 0.1 0.1
+Ns 12
+map_Kd ../textures/gold_dark.png
+
+newmtl cyan
+Kd 0.1216 0.7922 0.9490
+Ka 0.08 0.08 0.08
+Ks 0.1 0.1 0.1
+Ns 12
+map_Kd ../textures/cyan.png
+
+newmtl cyan_dark
+Kd 0.0392 0.3216 0.4510
+Ka 0.08 0.08 0.08
+Ks 0.1 0.1 0.1
+Ns 12
+map_Kd ../textures/cyan_dark.png
+
+newmtl screen
+Kd 0.0314 0.1686 0.2353
+Ka 0.08 0.08 0.08
+Ks 0.1 0.1 0.1
+Ns 12
+map_Kd ../textures/screen.png
+
+newmtl rubber
+Kd 0.0706 0.0824 0.1020
+Ka 0.08 0.08 0.08
+Ks 0.1 0.1 0.1
+Ns 12
+map_Kd ../textures/rubber.png
+
+newmtl chip
+Kd 0.0980 0.1176 0.1451
+Ka 0.08 0.08 0.08
+Ks 0.1 0.1 0.1
+Ns 12
+map_Kd ../textures/chip.png
+
+newmtl white
+Kd 0.7608 0.8392 0.8627
+Ka 0.08 0.08 0.08
+Ks 0.1 0.1 0.1
+Ns 12
+map_Kd ../textures/white.png
+

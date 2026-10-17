@@ -1,0 +1,25 @@
+{
+  "required": true,
+  "package": "com.eternal.gunlevel.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "AttachmentDataUtilsMixin",
+    "BulletDataMixin",
+    "GunDataMixin",
+    "GunReloadTimeMixin",
+    "LivingEntityDebuffImmunityMixin",
+    "LivingEntityFallImmunityMixin",
+    "LivingEntityReloadMixin",
+    "LivingEntityShootMixin",
+    "ModernKineticGunItemMixin",
+    "EntityKineticBulletMixin"
+  ],
+  "client": [
+    "ClientGunTooltipMixin",
+    "LocalPlayerShootMixin",
+    "ScreenDrawableChildAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

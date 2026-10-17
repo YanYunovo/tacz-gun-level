@@ -1,0 +1,59 @@
+newmtl wood
+Kd 0.557 0.396 0.259
+Ka 0.1 0.1 0.1
+Ks 0.2 0.2 0.2
+Ns 24
+
+newmtl wood_dark
+Kd 0.318 0.251 0.290
+Ka 0.1 0.1 0.1
+Ks 0.2 0.2 0.2
+Ns 24
+
+newmtl gold
+Kd 0.757 0.541 0.216
+Ka 0.1 0.1 0.1
+Ks 0.2 0.2 0.2
+Ns 24
+
+newmtl gold_dark
+Kd 0.475 0.314 0.180
+Ka 0.1 0.1 0.1
+Ks 0.2 0.2 0.2
+Ns 24
+
+newmtl purple
+Kd 0.318 0.251 0.541
+Ka 0.1 0.1 0.1
+Ks 0.2 0.2 0.2
+Ns 24
+
+newmtl cyan
+Kd 0.118 0.518 0.565
+Ka 0.1 0.1 0.1
+Ks 0.2 0.2 0.2
+Ns 24
+
+newmtl stone
+Kd 0.427 0.420 0.494
+Ka 0.1 0.1 0.1
+Ks 0.2 0.2 0.2
+Ns 24
+
+newmtl glass
+Kd 0.278 0.494 0.588
+Ka 0.1 0.1 0.1
+Ks 0.2 0.2 0.2
+Ns 24
+
+newmtl vial_pink
+Kd 0.553 0.302 0.612
+Ka 0.1 0.1 0.1
+Ks 0.2 0.2 0.2
+Ns 24
+
+newmtl vial_blue
+Kd 0.157 0.486 0.627
+Ka 0.1 0.1 0.1
+Ks 0.2 0.2 0.2
+Ns 24

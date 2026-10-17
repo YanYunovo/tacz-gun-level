@@ -1,0 +1,44 @@
+newmtl metal_dark
+Kd 0.106 0.133 0.169
+Ka 0.1 0.1 0.1
+
+newmtl metal_mid
+Kd 0.216 0.267 0.314
+Ka 0.1 0.1 0.1
+
+newmtl metal_light
+Kd 0.408 0.475 0.518
+Ka 0.1 0.1 0.1
+
+newmtl gold
+Kd 0.839 0.643 0.212
+Ka 0.1 0.1 0.1
+
+newmtl gold_dark
+Kd 0.455 0.306 0.110
+Ka 0.1 0.1 0.1
+
+newmtl cyan
+Kd 0.173 0.867 0.937
+Ka 0.1 0.1 0.1
+
+newmtl cyan_dark
+Kd 0.075 0.365 0.439
+Ka 0.1 0.1 0.1
+
+newmtl screen
+Kd 0.031 0.102 0.145
+Ka 0.1 0.1 0.1
+
+newmtl rubber
+Kd 0.086 0.098 0.110
+Ka 0.1 0.1 0.1
+
+newmtl chip
+Kd 0.937 0.741 0.255
+Ka 0.1 0.1 0.1
+
+newmtl white
+Kd 0.745 0.863 0.871
+Ka 0.1 0.1 0.1
+

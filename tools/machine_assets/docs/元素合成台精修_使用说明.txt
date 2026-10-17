@@ -1,0 +1,13 @@
+元素合成台（精修版）
+Minecraft Java 1.20.1 / Fabric 资源
+
+本版本对桌体层次、金色八角炼金环、中央紫青元素核心、后置仪器拱架、悬挂晶体和两侧药剂瓶做了细化。视觉方向为幻想炼金工坊，受《原神》合成台的造型语言启发，属于原创重制模型，并非官方游戏资产。
+
+目录：
+- assets/element_alchemy/models/block/element_alchemy_table.json：细化方块模型（Minecraft JSON）
+- assets/element_alchemy/models/item/element_alchemy_table.json：物品模型
+- assets/element_alchemy/blockstates/element_alchemy_table.json：方块状态
+- assets/element_alchemy/textures/block/*.png：独立像素风贴图
+- source/element_alchemy_table.obj + .mtl：可编辑三维源文件
+
+使用：将 assets/element_alchemy 合并到模组 src/main/resources/assets/element_alchemy。若 modid 不同，请统一修改 JSON 中的命名空间。此包只含美术资源，不含方块注册 Java 代码。Minecraft 原版 JSON 方块模型对元素数量有限制；该模型包含较多 cuboid 元素，部分渲染环境可能超出原版模型元素限制。若游戏中出现模型缺失或加载错误，建议转换为 Blockbench 自定义模型并使用兼容渲染方案，或拆分为多方块/实体渲染。尚未在实际客户端验证。

@@ -1,0 +1,384 @@
+# 永恒枪械工坊：零 — 枪械等级重铸（tacz_gun_level）
+
+给 TACZ（永恒枪械工坊：零）全部枪械加 1~5 级等级系统，并提供“枪械升级台”“元素合成台”“芯片装配台”
+三台机器与各自 GUI：升级台重铸基础属性并解锁 LV3 撕裂弹 / LV5 永恒贯穿，
+元素合成台做元素核芯并给枪装元素，芯片装配台给枪装/拆战术芯片。
+
+同一套玩法的 **Forge 版在 `tacz-gun-level-forge` 仓库**（官方 TACZ 只在 Forge 更新，所以两边都要维护）；
+那份的 README 记的是移植到 Forge 的平台差异（注册/映射/事件/mixin 装配）。
+
+## 运行环境
+
+| 项目 | 版本 |
+| --- | --- |
+| Minecraft | 1.20.1 |
+| Loader | Fabric（≥0.15.11），需要 Fabric API |
+| 前置模组 | TACZ Fabric 1.20.1（开发目标：社区移植版 1.0.2-hotfix3） |
+| Java | 17+（编译用本机 JDK20 的 release 17） |
+
+成品：`build/libs/tacz-gun-level-1.0.0.jar`（放进 `.minecraft/mods`，和 Fabric API + TACZ Fabric 版一起用）。
+
+## 玩法
+
+1. 合成枪械升级台：铁锭×4 + 工作台×1 + 红石×1（形状见 `data/tacz_gun_level/recipes/`）。
+2. 右键升级台 → 左槽放枪械（只接受 TACZ 枪），中槽放材料，右槽出现“重铸后的枪”，取出即完成升级；
+   原枪被消耗，材料只扣该等级所需数量（多放的留在槽里）。
+3. 升级材料：升级组件 I→II→III→IV 各 1 个，分别用于 LV1→2、LV2→3、LV3→4、LV4→5；
+   组件在工作台合成（配方见 `data/tacz_gun_level/recipes/upgrade_component_*.json`，
+   颜色顺序为蓝 I、绿 II、紫 III、金 IV）。
+4. 枪械等级写进物品 NBT `tacz_gun_level`，随物品持久化；未升级的枪视为 LV1（基准，无加成）。
+5. 调试命令（需 OP 权限 2）：`/gunlevel set <1-5>`、`/gunlevel info`。
+
+## 元素改造（元素合成台）
+
+空核芯 + 元素素材 → 元素核芯；元素核芯 + 枪械 → 带该元素的枪。元素只由核芯提供，与等级无关，
+写进枪物品 NBT `tacz_gun_level_core`；命中后按七元素（雷/火/水/冰/草/风/岩）触发蒸发、融化、
+超载、感电、超导、绽放、燃烧、激化、扩散、结晶等反应（风和岩是纯后手元素，目标干净时不留附着）。
+**超导（雷+冰）** 是唯一挂在目标身上的减防反应：本身不掉血，只让目标进入 3 秒超导，
+期间它受到的伤害一律穿走 30% 原版护甲（做法是给目标的护甲属性挂 -30% 修正，所以枪械、近战、
+爆炸谁都吃得到），重复打超导只刷新时间、不叠第二层。数值在 `superconductSeconds` /
+`superconductArmorPierce`。
+
+## 战术芯片（芯片装配台）
+
+左组「枪械 + 战术芯片 → 装好芯片的枪」（消耗芯片），右组「枪械 → 少一颗芯片的枪」，
+卸下的芯片落在中间卸出槽。槽位看等级：LV3 一颗、LV5 两颗，同款芯片不能重复装；
+芯片记录在枪物品 NBT `tacz_gun_level_chips`，枪的说明里只列「已安装芯片：XX」，具体数值看芯片自己的 tooltip。
+
+十颗（获取方式见下方「金芯片获取链」）：
+
+| 芯片 | 效果 |
+| --- | --- |
+| 连环暴击 | 暴击率 +2%×等级；暴击后 5 秒内暴击率再 +3%×等级、暴击伤害 +10%×等级，冷却 5 秒 |
+| 破甲强攻 | 每发 4%×等级 概率（LV5 = 20%）触发强攻：那一发在武器自带穿甲上**额外**无视 25% 护甲，并且本次最终伤害 ×2 |
+| 高能弹匣 | 开火时弹匣余量多于 20 发：基础伤害 +0.25 **点**×等级（和武器面板伤害同一个乘区，所以会再被等级倍率乘一遍），另加 +2.5%×等级的伤害加成。推荐突击步枪、机枪 |
+| 极光追击 | 累计命中 20 次后的下一次换弹变为特殊换弹：这一匣容量翻倍、射速 +8%×等级（LV5 = +40%），打完这一匣再重新攒 |
+| 强击连发 | 每次命中有 6%×等级 概率（LV5 = 30%）追加一次额外攻击，伤害为本次命中**未暴击**口径的 100%，不消耗子弹，同样攒命中、同样触发命中效果 |
+| 势如破竹 | 对 10 格内目标造成伤害时开一档 6 秒的加成：暴击率 +2%×等级、**非头部**伤害 +9.6%×等级（LV5 = 暴击 +10%、非头部伤害 +48%），每秒衰减 1/6；期间再命中不会重新给，只有击杀能把档位拉回满值（照样继续衰减） |
+| 凝晶召唤 | 触发结晶反应时在射手身前召唤一只**岩元素造物**（泥土皮肤的僵尸）：它会自己走过去打 15 格内的敌对生物，并把 5 格内敌对生物的目标抢到自己身上（嘲讽），同时给 8 格内的玩家抗性提升 —— 枪上装 1 颗芯片是 I、2 颗是 II；被打 3 次就崩解，离最近玩家超过 15 格也会自动消散，它活着的时候不能再召唤第二只 |
+| 净化领域 | 装配后绽放反应开出的**苏生领域**持续 +2 秒，并且领域开始记账：把圈内全体玩家的血量变动按绝对值累加（回血和掉血都算，上限 100）。到 20 → 对领域 8 格内全部非玩家单位来一次 10 点固定伤害（只炸这一次）；到 40 → 圈内玩家每次攻击附加 `0.02 × 永恒改装等级 × 当前记录值` 点伤害；到 60 → 圈内玩家免疫负面状态效果（进圈/达标那一刻先清一次，之后新的直接被挡）。**三档都只在领域还开着的时候成立**，领域一到期记录值和档位一起清零。生命恢复的等级按**绽放打了几次**叠（见下方 `Domain.regenLevels`），+2 秒不会把叠层吃掉 |
+| 灵风之祝 | **第一颗带主动技能的芯片**，只认风元素枪：手持装了它的风枪时可以二段跳、不吃摔落伤害；按技能键（默认 V，「控制」里能改）开「风的护佑」—— 移速 +30% 持续 10 秒，期间**下一次扩散**把牵引到的目标直接拽到反应目标那一格，冷却 30 秒，冷却走完飘一行「风的护佑已就绪」。一次按键只交给**槽位顺序里第一颗有主动技能的芯片**，它在冷却里就什么都不放 |
+| 迅雷之音 | **第二颗带主动技能的芯片**：装备者的射速 +16%，主弹匣容量 −20%（拿容量换射速）；若装备了雷元素核芯，获得主动技能**迅捷闪冲** —— 按技能键（默认 V）向玩家方向冲刺 3 格（走碰撞检测，不能穿墙）并且主弹匣立刻获得 10 发子弹（**可以突破面板上限**），冷却 12 秒，每命中 5 次减少一秒冷却，冷却走完飘一行「迅捷闪冲已就绪」 |
+
+前两颗**要命中了才算触发**：概率在子弹生成时掷（每发一次，穿透到的多个目标共享同一个判定），
+但激化窗口、穿甲加成、提示都挂在命中结算上，所以空开枪既不会开窗口也不会飘字。
+
+高能弹匣不掷骰，是常驻条件，判定在子弹生成的那一刻定格（读 `IGun#getCurrentAmmoCount`）。
+TACZ 的 `LivingEntityShoot` 先扣弹再异步建子弹实体，读到的已经是减掉这一发后的数量，
+所以代码里写 `>= 20` 才等于玩家口径的「开火时弹匣里多于 20 发」。
+LV5 的提升率是拿真实弹匣容量与面板伤害算出来的（`python tools/_high_mag.py <tacz jar>`）：
+m249 +34.9%、rpk +21.9%、m4a1 +17.6%、m16a4 +15.9%、ak47 +14.6%。
+20 发制式弹匣（m16a1 / scar_h / hk_g3 / uzi）在阈值 20 下覆盖率为 0，得装扩容弹匣才吃得到 —— 这是阈值定的代价。
+它也没有触发飘字：条件每发都成立，飘字会糊成一片。
+
+极光追击按「不计换弹时间」的口径定档：一个周期 = 攒命中的 `20/命中率` 发普通弹 + 翻倍的 `2N` 发加速弹，
+提升率 = `(c+2N)/(c+2N/(1+R)) − 1`。取 `R = 8%×等级`（LV5 = +40% 射速）时逐枪为
+m249 +33.7%、rpk +29.6%、ak47/m4a1/m16a4/mp5 +27.3%、ump45 +25.6%、hk_g3/m16a1/scar_h/uzi +23.5%、
+sks +16.7%、ai_awp/m95 +10.5%、霰弹与火箭 ≈0（`python tools/_aurora.py <tacz jar> 0.08 20 1.0` 可复算）。
+差异全在「加速窗口占整个周期的比例」，弹匣越大越划算；容量翻倍本身只值 4~7 个点，它不加伤害、只是把窗口拉长。
+命中按发计（一颗子弹穿透多个目标只攒一次），空开枪不攒；极光匣期间一颗都不攒，所以攒不满第二匣。
+攒满那一刻飘的是「极光弹匣已就绪」而不是「XX触发」——它说的是一件能做的事，不是一个已经发生的事。
+
+强击连发的掷骰在**命中结算的那一刻**，所以每穿透到一个目标各掷一次（跟破甲强攻那种「子弹生成时掷一次、
+多目标共享」不同）。追加的那一次攻击是把 TACZ 的 `tacAttackEntity` 对同一目标再调一遍：
+护甲两段拆分、武器自带穿甲、元素反应、芯片命中效果、给极光追击攒命中全都一样，
+而扣弹药不在这条链路上，所以正好就是「不消耗子弹」。
+它自己那一次不再掷骰（`gunlevel$barraging` 挡着），也不会把等级/高能弹匣的缩放再乘一遍，所以不会滚成几何级数。
+**追加攻击不吃暴击**（2026-10-11 用户定）：传进去的伤害要把这一发实际乘上的暴击倍率除回去
+（`gunlevel$critApplied` 在伤害缩放那一步记档），所以描述里的「本次命中的 100%」是**未暴击口径**；
+破甲强攻的 ×2 和高能弹匣的加成是这一发本身的性质，照样带进追加那次。
+提升率 ≈ 概率 × 追加伤害比例 ÷（1 + 武器暴击率 ×(爆伤倍率−1)）：LV5 面板暴击 20%、爆伤 150% 时是
+`0.30 / 1.10` = **+27.3%**（不吃暴击的那一档从 +30% 掉下来了，纯无暴击流的枪仍接近 +30%）。
+它不看弹匣大小、不看命中率窗口，所以仍是所有芯片里逐枪数字最齐的一颗。
+和极光追击同装时，追加攻击也算一次命中，所以攒满 20 次只要打约 `20 / 1.3 ≈ 15.4` 发。
+（另一条代价：给元素反应再喂一次命中，带元素核芯的构建会比上面的数字略高。）
+
+势如破竹的窗口就是那条冷却，所以 `MomentumState` 只记「满值时刻」：结束时刻 = 满值时刻 + 6 秒，
+击杀就是把满值时刻改回现在；当前档位按剩余整秒数折算（还剩 4 秒就是 4/6，最后 1 秒仍停在 1/6，到点才归零）。
+**档位在这一发子弹生成时定格**（`gunlevel$momentumPower`），不在结算时现读窗口 ——
+否则同一发的强击连发递归、以及跨 tick 的多次命中会自己给自己加成。
+「非头部」的判定只能抓 `onHitEntity` 的 HEAD：TACZ 在那里就把爆头倍率乘进伤害值再调 `tacAttackEntity`，
+到伤害缩放那一步已经看不出来这一发是不是打头，所以 mixin 里额外注入了一个 `gunlevel$catchHeadshot` 记标记。
+满值的**面板数字**是 LV5 暴击率 +10%、非头部伤害 +48%（两档相加 58%；非头部那档 2026-10-11 由用户从 26% 改成 48%）。
+实际 DPS 提升另算：那 +10% 暴击率要除以已有的期望爆伤（20% 面板 ×1.5 ⇒ 期望 1.10），
+只值约 +4.5%；不瞄头时合计 ≈ `1.15/1.10 × 1.48` = **+54.7%**，而爆头命中率越高，+48% 那一档被跳过得越多，
+纯点头的构筑基本只剩 +4.5% —— 这颗芯片是「贴脸乱扫」的收益模型，不是「精准爆头」的。
+和连环暴击同装时两档暴击率是加在同一次掷骰上的（`chipCritChancePerLevel` 常驻 + 激化 + 势如破竹）。
+
+凝晶召唤是这十颗里唯一带实体的：`RockConstructEntity` 直接继承原版 `ZombieEntity`，
+`initGoals()` 整个重写（不调 `super`，免得带上破门、逛村庄、啃海龟蛋这些僵尸习惯）：
+目标选择器只挂 1 号 `RevengeGoal`（谁打它它打谁），行为器挂 `ZombieAttackGoal` + `WanderAroundFarGoal`，
+**主动索敌不挂 goal**、由 `tick()` 每 5 tick 自己扫（`seekNearestMonster`，原因见下面的「呆滞」），
+所以它**会自己走过去挨打**；`burnsInDaylight()` 返回 false、`canConvertInWater()` 返回 false（站河里不变溺尸），
+实体类型再 `makeFireImmune()`，属性表抄僵尸（1.20.1 的属性表不在 `EntityType.Builder` 上，
+要另外 `FabricDefaultAttributeRegistry.register`，缺了会当场崩）。
+客户端 `RockConstructRenderer` 也只换贴图，模型与骨架全用原版僵尸那套，所以没有新模型文件。
+**退场按次数不按血量**（用户口径「被攻击三次后死去」）：`damage()` 整个覆写，数到 3 就 `discard()`，
+血量全程不参与，所以给它挂僵尸血量只是为了不出现 0 血实体。
+**玩家与环境伤害不计数**：子弹会穿透它、超载/扩散这类范围反应也会打到它，
+算进去等于射手一轮输出先把自己的造物打碎，只有「别的生物打的 LivingEntity 攻击」才算一次。
+**在场判定按主人记一位**（`SUMMONS: owner UUID → 造物 UUID`）：召唤时拿 UUID 回世界里查，
+造物自己每 tick 把映射抢回来，所以区块重载换了实体实例也认得，不需要额外的计时清理。
+抗性提升的等级在**召唤那一刻**按枪上芯片数定格并写进实体 NBT（1 颗 = I、2 颗 = II），
+之后拆芯片不会改变已经站在那儿的造物。光环每 10 tick 发一次、buff 每次发 3 秒，
+所以离开半径后还会残留几秒，不会一顿一顿地闪图标。
+**嘲讽走的是原版的寻仇通道**（踩过坑：只调 `setTarget` 没用）：**每 tick** 对半径内的敌对生物
+调 `setAttacker(造物)` + `setTarget(造物)`。原因是僵尸/骷髅那些追玩家的 `ActiveTargetGoal` 在目标选择器里
+是优先级 2，而 `RevengeGoal` 是优先级 1，且它读的是 `getAttacker()` 和 `getLastAttackedTime()`
+（`setAttacker` 一次把这两个都写好），所以借它来**按住**目标。
+原先按 5 tick 推一次，实测会给它们的目标选择器留出「覆盖回去」的空档，看起来就是嘲讽没生效，
+所以改成每 tick 都推；`setTarget` 只是给史莱姆这类压根没有 `RevengeGoal` 的怪兜底。
+几处口径是我定的，实测时留意一下：召唤点会往射手身前找最多 3 格的落脚格
+（原先贴在脚底会和玩家碰撞箱重叠，被顶到玩家头上就是「浮空」；放点必须用 `refreshPositionAndAngles`，见下）；嘲讽会**无条件**抢走 5 格内任何敌对生物的目标
+（包括正在追别人的怪）；`crystalSummonLeashRadius`（15 格）是**一个数管两件事** ——
+它既是主动索敌的最大半径（追出圈就不追了），也是牵绳：离最近玩家超过它就在下一个 10 tick 周期自己消散。
+两个口径必须是同一个数，否则会出现「追出去了但还没被收回」的中间态；
+量的是**最近玩家**而不是主人 UUID（主人下线或换维度时，造物不至于一直杵在那儿）。
+**「生成后呆滞」的真因是碰撞箱没跟着坐标走**（前两次分别归因给 `checkCanNavigate` 判定缓存和
+`ActiveTargetGoal` 的视线门槛，改完都还呆，那两条不是主因）：1.20.1 的 `Entity#setPos(x, y, z)` 是**裸 setter**
+—— 只写 `pos`/`blockPos`/`chunkPos`，**不重算 `boundingBox`**（会重算的是 `setPosition` / `refreshPosition` /
+`refreshPositionAndAngles`）。`EntityType.create` 出来的实体碰撞箱还停在构造时的原点，于是索敌和嘲讽这两处
+按 `getBoundingBox()` 展开半径取的扫描框全落在原点那片空地上 —— 探针日志里 `pos` 是正常坐标、
+`scan 0/0/0`、`mobsInRange=0`，就是这么定位的。出生点因此改用 `refreshPositionAndAngles(x, y, z, yaw, pitch)`
+（内部 = 裸 setter + `refreshPosition()`，后者才 `calculateBoundingBox()` + `setBoundingBox()`）。
+`Entity#readNbt` 末尾自己会调一次 `refreshPosition()`，所以区块重载后的造物是正常的，只有刚召唤那一下呆。
+（2026-10-12 探针日志复核通过：`bb=` 与 `pos=` 一致，`scan` 能列出 `class_1642(M)`（僵尸），
+`target=` 非空且 `path=len2/len3`、`navIdle=false`，造物确实在走。诊断用的 `debugProbe()` 已删除。）
+另外两条引擎约束是真的，顺带记着：`ActiveTargetGoal` 用的 `TargetPredicate.createAttackable()` 里
+`respectsVisibility=true`（隔墙/转角选不出目标），`MobEntity.tickNewAi()` 又只在
+`(serverTicks + entityId) % 2 == 0` 的那一半 tick 里评估 goal 的 `canStart`（另一半只 `tickGoals(false)`，
+只喂已经在跑的目标）。所以索敌仍然自己写：每 5 tick 在牵绳半径内取最近的敌对生物，**不看视线**，
+`setTarget` 后如果 `getNavigation().isIdle()` 且距离还大于 3 格就补一次 `startMovingTo`
+（`ZombieAttackGoal` 自己按 4~10 tick 的节律重算路，中间那些 tick 是空的）。
+
+净化领域是苏生领域（绽放反应）的强化，所以它的状态**全部挂在领域对象上**（`BloomDomain.Domain` 的
+`purify/record/lastHealth/cleansed/novaFired`，外加一个不属于芯片的 `regenLevels`）：领域到期整条记录连同三档一起消失，不做全局账本 ——
+这是用户口径里「第一条效果为什么是给领域加持续时间」的原因，领域活着才有强化。
+记账每 tick 一次：对圈内每个玩家采样血量，取 `|本次 − 上次|` 进账（回血与掉血都算，封顶 100），
+**只算持续在圈内那段时间** —— 出圈的人从采样表里删掉，再进来先种一条新基线，免得把出圈期间的变化算进来。
+三档的门槛各查各的：20 那档用 `novaFired` 保证整片领域只炸一次；
+**触发提示按“领域实例”而不是按“触发次数”给** —— `Domain.hinted` 让一片领域只飘一行小字，
+后续绽放续期、跨过 20/40/60 各档都不再重复报，领域到期后下一次绽放重新建一片才重新飘
+（用户口径「只有效果消失后再触发才会再跳」）；40 那档的附加伤害是**点数**、
+加在 `gunlevel$applyScale` 整条倍率链的末尾（不吃暴击、也不再被等级倍率乘一遍），
+强击连发的追加攻击走不到那里；60 那档「新的挡、旧的立刻清」——
+达标或进圈那一刻先 `cleanse()` 摘掉身上所有 `StatusEffectCategory.HARMFUL` 效果，
+之后新的负面效果由 `LivingEntityDebuffImmunityMixin` 在 `LivingEntity#addStatusEffect(instance, cause)`
+这个总入口上直接返回 false 挡掉（单参数重载只是转调它；这版 Fabric API 的 `ServerLivingEntityEvents`
+只有伤害/死亡/转化三类事件，没有状态效果事件，工程里也没有 access widener，所以只能注入）。
+新星的 10 点固定伤害走 `CombatState.applyFixedDamage` → `indirectMagic`，不吃护甲也不吃无敌帧；
+它按字面「全部非玩家单位」扫描，但**打不到自己的岩元素造物** —— 造物的 `damage()` 对玩家来源的攻击直接返回 false，
+所以既不掉血也不计入那 3 次上限。
+
+生命恢复的等级握在 `Domain.regenLevels` 上：一次绽放 +1，封顶 `bloomRegenMaxLevel`（3 级），
+`grant()` 每 tick 把圈内玩家的恢复写成 `max(身上现有等级, 领域层数)`。
+以前是「每人每片领域只照顾一次」，等级靠**领域到期重开**才往上走 —— 这条路太隐蔽，
+净化领域的 +2 秒让领域一直不断气，叠层就整个消失了（用户报「怎么绽放都是一级」）。
+每 tick 重复 `addStatusEffect` 之所以安全，是 javap 核实过原版同类 buff 合并（`StatusEffectInstance#upgrade`）
+对 duration 和 amplifier **都取 max**，两参 `addStatusEffect` 也永远返回 true，
+所以既截不短别人给的时长，也压不下别人给的等级。
+
+概率芯片每次触发都会在**经验条上方**飘一行小字（只显示芯片名 + 「触发」，极光追击那一行是「极光弹匣已就绪」），
+每有一颗在显示就多占一行、往上叠。
+灵风之祝是第一颗要玩家按键的芯片，三件事分开落地：
+
+- **二段跳只做在客户端**（`client/ChipSkillKeys`）：1.20.1 玩家移动由客户端预测、服务端接受客户端上报的位置，
+  在服务端给玩家加初速会被下一帧的位置包抹掉。所以客户端直接 `setVelocity(x, 0.42, z)`
+  （0.42 就是原版起跳初速，`getJumpVelocity` 是 protected 取不出来，照抄这个数），一段腾空只用一次、落地重置。
+- **免摔落在服务端**：mixin `LivingEntity#computeFallDamage(FF)I`（refmap → `method_23329`）在 HEAD 直接返回 0，
+  从源头断掉，连伤害源都不会产生。
+- **移速 +30% 两端各挂一次**：1.20.1 没有玩家属性的 S2C 同步包，只挂服务端等于没挂（客户端还按自己的属性算加速），
+  所以自己发一个 `tacz_gun_level:wind_guard`（就一个 boolean），两端用同一个 UUID 的 `MULTIPLY_TOTAL` 修正。
+  不用原版速度效果是因为它一档只有 20%，表达不出 30% 这个数。
+
+技能键走 `KeyBindingHelper`（默认 V，分类 `key.category.tacz_gun_level`，「控制」里可改），客户端只上报「按了键」
+（`tacz_gun_level:chip_skill`，工程里第一个 C2S 包），能不能放、放哪一颗由服务端 `WindGuardState.requestSkill` 裁决：
+主手必须是风元素枪，且一次按键只交给 `GunChipData.ordered`（**按 NBT 安装顺序，不是 EnumSet 的枚举序**）
+里第一颗 `hasActiveSkill()` 的芯片 —— 它在冷却里就什么都不放，不替补去放第二格那颗。
+护佑期间的扩散强化在 `CombatState` 的 SWIRL 分支里当场消费：`pullToward` 的距离从 `swirlPullBlocks`
+换成「整段跑完」，只留下 `keepGap` 那点不重叠的间距，人就聚到反应目标那一格里了。
+冷却走完那一行用的是 `ChipHints` 的第三种文案 `SKILL_READY` → `msg.tacz_gun_level.wind.ready`。
+
+迅雷之音是第二颗主动技能芯片，被动和主动分四段落点：
+
+- **射速 +16% 挂在 `GunDataMixin#getShootInterval`**，和等级、激化、极光匣在同一条乘法链上（`间隔 ÷ 1.16`）。
+- **容量 −20% 挂在 `AttachmentDataUtils#getAmmoCountWithAttachment`** —— TACZ 唯一的容量真值。
+  `ModernKineticGunScriptAPI#getMaxAmmoCount` 只是给它做的显示包装，挂那里只会改面板数字、不会真的少装；
+  极光匣的翻倍与迅雷的 −20% 在同一个注入点里连乘，两者同时装时是 `原容量 × 2 × 0.8`。
+- **冲刺只做在客户端**（`client/ThunderDash`，和二段跳同一个原因：客户端预测会抹掉服务端的位置改动）：
+  服务端只裁决「能不能冲、冲几格」并补弹，批下来才发 `tacz_gun_level:thunder_dash`。
+  客户端沿玩家朝向从满射程往回以 0.25 格试探，直到 `getBlockCollisions(...).iterator().hasNext()` 为 false
+  才落位 —— 所以「不能穿墙」是原版碰撞箱试出来的，撞墙时停在墙前那一格而不是被弹回来。
+  落位用 `refreshPositionAndAngles`（会重算碰撞箱，见上面凝晶召唤那条坑）并把 `velocityModified` 置真，
+  否则服务端按老位置算，下一帧就把人拽回去。
+- **补 10 发允许顶破面板上限**：不走「换弹抽弹」那条链路（那会被 `inventoryHasAmmo` 的容量检查卡住），
+  服务端直接 `IGun#setCurrentAmmoCount(当前 + 10)` 写进枪 NBT，弹药数由 TACZ 自己同步。
+- **命中抵冷却**记在 `ThunderVoiceState` 的按玩家技能槽（`readyAt/hits/announced`）里：
+  每满 5 次命中把 `readyAt` 提前 1 秒（封顶不早于当前刻），命中计数挂在子弹的命中结算上。
+  因为 `readyAt` 会被命中随机提前，「已就绪」不能在放技能时预约一次就完事，只能**每 tick 遍历在线玩家**补发
+  （和 `WindGuardState` 同一条形状，两处的判定都是 `!announced && now >= readyAt`），玩家下线就把槽清掉。
+  计时用的是**玩家自己所在维度的游戏刻**，拿主世界时间比对会在下界/末地算错。
+
+**芯片说明的排版约束**：1.20.1 的 tooltip **完全不换行**（`TooltipComponent` 只有 `getWidth`，没有 `wrapLines`），
+一行有多宽就画多宽，超出屏幕的部分直接看不见 —— 所以 lang 里**一行只讲一件事，中文控制在 20 字以内**，
+信息多就拆成多行（净化领域现在八行）。**断行只能在原句的标点处切，措辞一个字都不能动**：
+这些描述是用户逐字给的（等级全名「永恒改装等级」也要写全），他嫌把「永恒改装等级」简成「等级」
+这类顺手改写有 AI 味。要找回改前的原话：`unzip -p backups/<旧jar> assets/tacz_gun_level/lang/zh_cn.json`。
+分行之后跑 `python tools/check_chip_lang.py`：它把 `TacticalChipItem` 里每个 `translatable` 的实参按 `LevelConfig`
+默认值代进 lang，检查占位符与实参对齐、中英键集一致、渲染后行宽 ≤255px，超一行就 exit 1。
+**括号的口径**：我自己加的括号注解（「泥土皮肤的僵尸」那类外形说明）不进描述；**他原话里带的括号要留着** ——
+所有主动技能芯片末尾那句「有多个芯片主动技能同时满足使用条件只能触发一个，默认只触发第一格芯片的技能」
+就是带括号写（2026-10-12 他要的），一行放不下就在原句逗号处断成两行、括号一头一尾包着。
+服务端只发芯片序号 + 文案种类两个 varint（`tacz_gun_level:chip_hint`），文案和位置由客户端 `ChipHud` 决定；
+**不能用 action bar** —— 测试假人模组 Dummmmy 的 DPS 读数就是发 overlay 消息（原版画在 `scaledHeight-68` 再 -4），会撞在同一行。
+默认第一行落在底部往上 84px（正好在那条读数上方一行），高度是配置项 `chipHintBottomMargin`。
+游戏内入口：原版「选项」界面左上角的大类按钮 **「TACZ-元素升级」**（实例里没装 Mod Menu，只能自己挂），
+打开 `GunLevelOptionsScreen` 可以开关提示（`chipHintEnabled`）、微调高度，页面上那两行就是实际落点的预览，
+改动当场写回 `config/tacz-gun-level.json` 并立刻生效。**预览固定只画两行**（一把枪最多两颗芯片 = 最多两行），
+别改成 `Chip.values().length` —— 第九颗芯片时那样画就直接顶穿上面那排按钮了。
+入口那颗按钮用 `ScreenDrawableChildAccessor`（accessor mixin）调原版 `Screen#addDrawableChild` 挂，
+**不要**改回 `Screens.getButtons(screen).add(...)`：那个包装列表按 `drawables` 算追加下标，
+而原版「选项」标签页界面的 `drawables` 比 `children` 多一项，点标签就 `IndexOutOfBoundsException` 崩。
+
+## 金芯片获取链
+
+上面这十颗在设定上就是**金芯片**（后续会加更常见的紫芯片、蓝芯片，同一套 `Chip` 枚举与按颜色分图的空间已留好）。
+它们的获取走「随机抽 + 保底自选」双轨，配方与产物由 `python tools/make_chip_recipes.py` 生成
+（它解析 `Chip.java` 的枚举常量，所以**加一颗新芯片只要重跑这个脚本**，随机包/自选池/双向配方会一起跟上）：
+
+| 环节 | 做法 |
+| --- | --- |
+| 合成**随机金芯片** | 工作台：四角金锭 + 十字红石 + 中心下界合金（`recipes/random_gold_chip.json`） |
+| 开随机包 | 右键消耗 1 个 → 1 颗**随机**金芯片 + 1 个破碎的金芯片。奖池直接读 `GunLevelMod.CHIPS`，加新芯片自动进池 |
+| 分解 | 任意一颗金芯片 → 4 个破碎的金芯片（每颗一条 shapeless 配方，`tactical_chip_*_into_broken.json`） |
+| 合成自选包 | 9 个破碎的金芯片 → 1 个金芯片自选包 |
+| 自选 | 右键自选包开选择界面，点一格选定那颗芯片，选完自动关界面 |
+
+**自选为什么不走工作台**：9 个破碎金芯片的输入完全相同，挂 9 条同输入配方时合成台只会固定拿其中一条，玩家挑不了
+（试过，走不通），所以改成「9 破碎 → 自选包 → 界面里选」。界面是无槽位的自定义容器 `ChipSelectMenu`，
+点一格发一个 C2S 包（芯片序号），服务端 `choose()` 校验「当前确实开着这个界面 + 序号合法 + 背包里真有自选包」才扣 1 给 1；
+**容器必须把玩家背包的 27+9 槽一起 `addSlot`** —— 背包数量同步走的就是这个容器的 `sendContentUpdates()`，
+不带槽位客户端根本看不到「少一个包、多一颗芯片」。
+随机包与破碎芯片的图标素材是**纯黑底**，抠底管线在 `tools/chip_icon_keying.py`：
+只能边界泛洪抠底 + 只对轮廓一圈按亮度铺 alpha（整图按亮度钳位会把芯片本体啃穿），
+并且不能只保留最大连通块（破碎芯片周围飞散的碎片是设计的一部分）。
+
+## 等级加成
+
+LV1 为出厂基准，之后每升一级叠加一次（全部走子弹/枪械字段，不修改任何枪械模型）：
+
+| 项目 | 每级 | 说明 |
+| --- | --- | --- |
+| 伤害 | +10% | 直接缩放子弹 `damageAmount` |
+| 弹速 | +5% | 缩放子弹 `speed` |
+| 射速 | +8% | 缩短 `GunData.getShootInterval` |
+| 散布 | −10% | 缩放 `GunData.getInaccuracy` |
+| 换弹 | −5% | 缩放 `GunReloadTime` 空仓/战术换弹 |
+
+LV3 撕裂弹：命中造成流血，且不占用目标的受伤间隔（不会把后续命中挡在无敌帧外）。
+LV5 永恒贯穿：额外 2 段穿透、弹道变曳光弹、武器面板暴击率 +15%（暴击时飘灵魂火粒子）。
+
+## 配置
+
+首次启动生成 `config/tacz-gun-level.json`，字段与上表一一对应
+（`damageBonusPerLevel` / `speedBonusPerLevel` / `fireRateBonusPerLevel` /
+`dispersionBonusPerLevel` / `reloadBonusPerLevel` / `maxLevel` / `lv3Effect` / `lv5Effect`，
+效果开关 1=开、0=关），芯片相关数值同样是配置项
+（`chipSlotLevel` / `chipSecondSlotLevel` / `chipCritChancePerLevel` /
+`chipEmpoweredSeconds` / `chipEmpoweredChancePerLevel` / `chipEmpoweredDamagePerLevel` /
+`chipEmpoweredCooldownSeconds` / `chipArmorPierceChancePerLevel` / `chipArmorPierceMultiplier` /
+`chipArmorPierceBonus` / `chipHighMagAmmo` / `chipHighMagDamagePerLevel` / `chipHighMagBonusPerLevel` /
+`chipAuroraHits` / `chipAuroraRatePerLevel` / `chipAuroraMagMultiplier` /
+`chipBarrageChancePerLevel` / `chipBarrageDamageRatio` /
+`chipMomentumRange` / `chipMomentumSeconds` / `chipMomentumCritChancePerLevel` /
+`chipMomentumDamagePerLevel` /
+`crystalSummonTauntRadius` / `crystalSummonBuffRadius` / `crystalSummonHits` /
+`crystalSummonBuffSeconds` / `crystalSummonLeashRadius` /
+`chipPurifyExtraSeconds` / `chipPurifyRecordCap` / `chipPurifyNovaAt` / `chipPurifyNovaRadius` /
+`chipPurifyNovaDamage` / `chipPurifyBonusAt` / `chipPurifyDamagePerRecord` / `chipPurifyCleanseAt` /
+`chipWindGuardSpeed` / `chipWindGuardSeconds` / `chipWindGuardCooldownSeconds` /
+`chipThunderRate` / `chipThunderMagPenalty` / `chipThunderDashBlocks` / `chipThunderDashAmmo` /
+`chipThunderCooldownSeconds` / `chipThunderHitsPerSecond`），
+tooltip 里的数字直接由这些字段算出。缺字段会自动补默认值；改完重启生效。
+
+## 实现要点
+
+- 子弹：`EntityKineticBulletMixin` 在构造尾部读等级并改字段（该 jar 里字段确为
+  `damageAmount` / `speed` / `pierce` / `hasIgnite` / `isTracerAmmo`，`tacAttackEntity` 为私有真名方法）。
+- 伤害缩放走 `@ModifyVariable(HEAD, argsOnly)`；破甲强攻走 `@ModifyVariable(STORE, index=5)`
+  在 `tacAttackEntity` 里那个穿甲比例上**加一档** —— TACZ 把一次命中拆成「吃护甲 damage*(1-r)」和
+  「无视护甲 damage*r」两段，改 r 就是改穿甲，这样 @At 不涉及 MC 符号，不依赖 refmap。
+  用加值 `min(1, r + 0.25)` 而不是顶成 1：武器自己就带 `armor_ignore`（默认包 23 把枪从 glock/aa12/rpg7
+  的 0 到 m95 的 0.75），顶满等于给零穿甲的小口径枪翻倍、又让 hk_g3/ai_awp/m95 完全吃不到加成。
+  ×2 的增伤乘在 HEAD 那段整份 damage 上，所以两段都吃得到（穿甲与增伤同时生效，不再看弹药本身穿不穿甲）。
+- 高能弹匣的两段加成都在 `gunlevel$applyScale` 里：点数先加进伤害（所以和面板伤害同区、会被 `damageScale` 乘一遍），
+  伤害加成乘在暴击之后（`base = damage + 0.25×等级` → `×damageScale` → `×crit` → `×(1 + 2.5%×等级)`）。
+  重武器的爆炸段不吃芯片，只吃等级倍率。
+- 极光追击：命中记账在服务端按射手 UUID 累计（`AuroraState`）；「这一匣是不是极光匣」记在**枪物品 NBT**
+  上（`GunAuroraData`，键 `tacz_gun_level_aurora_mag`），所以状态跟着弹匣走：换枪不会把加速带到别的枪上，
+  也不会因为计时器到点而在一匣没打完时提前掉加成、重新开始攒命中。
+  射手身上的 `aurora` 效果只是给客户端预测用的影子（时长恒为 `StatusEffectInstance.INFINITE`，
+  每次服务端 `shoot` 起手时 `AuroraState.syncCarrier` 按手上的枪对齐），客户端读不到可靠的枪 NBT（弹药由 TACZ 自己同步）。
+  命中是否记账看**子弹生成时**那把枪的标记（`EntityKineticBulletMixin#gunlevel$auroraMag`），
+  因为命中落地的时刻玩家可能已经换枪了。
+  射速在 `GunDataMixin#getShootInterval` 里按 `1/(1+8%×等级)` 折算成间隔；
+  容量翻倍挂在 `LivingEntityReloadMixin` 的 `@ModifyVariable(tickReloadState, STORE, index=13)` 上，
+  那是 TACZ 唯一的「这一匣装满应该是多少发」，所以**换弹起手的库存检查仍按原容量算**，
+  弹药不够时按实际抽到的数量封顶，不会因为凑不齐两倍而换不了弹。
+  结算点挂在 `lambda$reload$0` 的 TAIL：那个 lambda 里有「正在换弹/射击冷却/弹药不够」好几处提前 return，
+  挂开头会把就绪白白消耗掉。那里也是极光匣唯一的结束点 —— 任何一次换弹起手都先把标记抹掉，
+  攒满就绪的那次再重新打上，于是翻倍精确地只跟着那一次换弹，之后的普通换弹立刻回到原容量。
+  副作用：极光匣装满后弹匣里的发数会高于面板容量（30 发的枪装到 60），而 TACZ 的 `inventoryHasAmmo`
+  开头就是 `current >= capacity` 直接 false，所以匣内还剩多于原容量时按换弹不会起手，
+  要打回原容量以下才能换下一匣 —— 不会出现「需求为负、拿负数去库存抽弹」的未定义行为。
+- 强击连发：`EntityKineticBulletMixin` 里 `@Shadow(remap = false) tacAttackEntity(Entity, float)` 再自调一次。
+  那个私有方法在每次 `Entity#damage` 之前都会把 `target.timeUntilRegen = 0`，所以追加的那一发
+  不会被原版的受伤间隔/`lastDamageTaken` 累积规则吃掉（1.20.1 的 `LivingEntity#damage`：
+  `timeUntilRegen > 10` 且不 bypass cooldown 时，只结算超出上一击的部分）—— 这条是递归真能落地的前提。
+  TACZ 的 `tacz:bullet` / `tacz:bullet_ignore_armor` 伤害类型都没有 `bypasses_cooldown`，
+  所以只能靠它自己清零，不能指望伤害类型。描述符里的 MC 类型（`Entity`）由 loom 在 `remapJar` 时按 refmap 改写。
+  递归前要动两个标志：`gunlevel$critApplied` 除暴击（见上），以及把 `gunlevel$auroraCounted` **放开**——
+  那个标志管的是「一颗子弹穿透多个目标只攒一次极光命中」，而额外攻击是一次新的攻击、该攒；
+  递归内部会重新把它置回 true，所以同一发子弹后续的穿透目标仍然不重复攒。
+- 射速/散布/换弹：`LivingEntityShootMixin`、`LivingEntityReloadMixin` 开“射击窗口”ThreadLocal，
+  `GunDataMixin`、`GunReloadTimeMixin` 在窗口内缩放返回值，避免影响其他玩家/UI 读取。
+- 机器方块的手感：三台都是 `strength(3.0F)` 且**不带** `requiresTool()`（带了就空手破坏不掉东西），
+  挖掘/放置/破坏声音走 `.sounds(BlockSoundGroup.WOOD)`（= 橡木木板那一组），
+  破坏粒子由块模型的 `particle` 决定，生成器里 `PARTICLE` 常量统一指 `minecraft:block/oak_planks`
+  （用自家深色金属贴图打出来的碎屑像墨块）；掉落走 `data/<ns>/loot_tables/blocks/<name>.json`，只掉本体。
+- 机器模型：贴图与模型源件放在 `tools/machine_assets/`，改完跑 `python tools/make_machine_models.py`
+  装进资源目录（每台 1x1 方块、带 facing 朝向、`seal_base` 撑满底座防透视）；
+  没有游戏也想目视几何/朝向/贴图时跑 `python tools/preview_machine_models.py`，
+  它按 JSON 逐像素光线投射（命中面反查 MC 的 uv 规则取真实贴图、按原版四面亮度着色），
+  出 `tools/machine_assets/_preview_<name>.png`，四视角横排。
+  2026-10-11 换上的「高精度版」升级台/芯片台美术由外部交付在 `tools/delivered_assets/`
+  （命名空间 `eternal_gunsmith`，含 OBJ/MTL/64x64 贴图/成品 JSON），只取它的 models/textures
+  塞进 `tools/machine_assets/` 走同一个生成器，旧版源件备份在 `tools/machine_assets/v1/`；
+  新模型 91/90 个 cuboid、y 顶到 19/20（旧版 14/15），拱形支架探进上方一格，
+  而 `getOutlineShape` 仍是 0~15，所以点拱顶不会开 GUI。
+- 升级组件与芯片图标同理见 `tools/make_component_textures.py`、`tools/make_chip_texture.py`。
+- 岩元素造物的皮肤是程序生成的泥土噪点（`python tools/make_rock_construct_texture.py`）：
+  僵尸模型用玩家那套 64x32 UV，整张必须填满不留 alpha（透明区域会变成看不见的手和腿），
+  所以它看着是一只结实的泥土僵尸，头/身的第二层也被泥土盖住。
+- 核芯图标：绿幕渲染图放在 `tools/core_assets/`（`element_core_fire_source.png` 是七色共用的基准，
+  `empty_core_source.png` 是空核芯），改完跑 `python tools/make_core_textures.py --preview`，
+  七种元素只转「等离子色相窗口」内的像素，金色卡扣/灰金属/白闪电芯/紫色指示灯保持原样，
+  出图 128；对照图 `tools/core_assets/_preview.png` 用来检查有没有把五金染错色。
+  素材里的核芯几乎横躺（长轴只抬 12°），而 `item/generated` 是把整张贴图铺进 16x16 的方形 quad，
+  所以不做处理时本体只占画面一半高、第一人称手持看着像被压扁——脚本里 `ROTATE_DEG = -33` 先把本体
+  转成斜置再裁边补方。岩走棕色（色相 16、饱和度收到 0.62）而不是琥珀金；
+  试过「整图褪色压暗」把金扣和黄电弧一起收，那个最像泥但用户说太暗，所以只动等离子、亮度跟其他六色齐平。
+
+## 构建
+
+```bash
+# 依赖已在 ~/.gradle 缓存里，离线即可
+./gradlew.bat build --offline
+```
+
+产物 `build/libs/tacz-gun-level-1.0.0.jar`。前置 TACZ 的 jar 放在 `libs/`，`build.gradle` 里是
+`modImplementation files('libs/tacz-fabric-1.20.1-1.0.2.jar')`，**这个 jar 不提交进仓库**（第三方产物、体积也大），
+各人自己把下到的 TACZ Fabric 版按同名放进去。
+
+编译期 `EntityKineticBulletMixin` 的 4 条 “Unable to locate obfuscation mapping for @Shadow field”
+是正常提示：被影子字段属于 TACZ 自身，运行时保持原名，无需 refmap 条目。

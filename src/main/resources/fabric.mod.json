@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "tacz_gun_level",
+  "version": "${version}",
+  "name": "TACZ-元素升级",
+  "description": "为 TACZ 全部枪械提供 1~5 级等级系统、枪械升级台、元素核芯与元素反应，以及芯片装配台与战术芯片。",
+  "authors": ["Qoder"],
+  "license": "MIT",
+  "icon": "assets/tacz_gun_level/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.eternal.gunlevel.GunLevelMod"],
+    "client": ["com.eternal.gunlevel.GunLevelModClient"]
+  },
+  "mixins": ["tacz_gun_level.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.15.11",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "fabric-api": "*",
+    "tacz": ">=1.0.0"
+  }
+}

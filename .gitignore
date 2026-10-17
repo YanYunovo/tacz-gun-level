@@ -1,0 +1,29 @@
+# 构建产物与 gradle 状态
+build/
+.gradle/
+out/
+run/
+
+# 前置模组 jar：第三方产物，自己下 TACZ Fabric 版放进 libs/（同名即可）
+libs/*.jar
+
+# 历史 jar 备份，只在本机留着对照
+backups/
+
+# 图标抠底的中间产物与对照图（成品已进 src/main/resources）
+_chip_icons/
+
+# 一次性构建/崩溃日志
+*.log
+err.txt
+errors.txt
+port-diff.txt
+
+# Python
+__pycache__/
+*.pyc
+
+# IDE
+.idea/
+.vscode/
+*.iml

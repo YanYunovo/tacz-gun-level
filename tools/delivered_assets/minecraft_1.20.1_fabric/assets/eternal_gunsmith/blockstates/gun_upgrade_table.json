@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "eternal_gunsmith:block/gun_upgrade_table"
+    }
+  }
+}
