@@ -10,6 +10,7 @@
 """
 import json
 import os
+import re
 
 import numpy as np
 from PIL import Image, ImageFilter
@@ -18,17 +19,23 @@ SRC = os.path.join("tools", "chip_assets", "tactical_chip_source.png")
 ASSETS = os.path.join("src", "main", "resources", "assets", "tacz_gun_level")
 OUT_TEX = os.path.join(ASSETS, "textures", "item")
 OUT_MODEL = os.path.join(ASSETS, "models", "item")
+CHIP_ENUM = os.path.join("src", "main", "java", "com", "eternal", "gunlevel",
+                         "effect", "Chip.java")
 SIZE = 128
 # 低于这个 alpha 的算辉光：裁边时不进包围盒，出图后直接清成透明
 SOLID_ALPHA = 40
 FRINGE_ALPHA = 24
 MARGIN_RATIO = 0.02
 
-# 与 Chip 枚举的 itemId 一一对应
-CHIP_ITEMS = ("tactical_chip_chain_crit", "tactical_chip_armor_break",
-              "tactical_chip_high_mag", "tactical_chip_aurora", "tactical_chip_barrage",
-              "tactical_chip_momentum", "tactical_chip_crystal_summon",
-              "tactical_chip_purify_domain", "tactical_chip_wind_blessing")
+
+def chip_items():
+    """物品模型清单直接从 Chip 枚举读，别手写一张表（迅雷之音那次就漏在表外了）"""
+    with open(CHIP_ENUM, encoding="utf-8") as f:
+        src = f.read()
+    body = src[src.index("public enum Chip"):]
+    body = body[:body.index("public String displayName")]
+    return ["tactical_chip_" + n.lower()
+            for n in re.findall(r"^\t([A-Z][A-Z0-9_]+)[,;]$", body, re.M)]
 
 
 def crop_to_body(im):
@@ -62,7 +69,7 @@ def main():
     print("写出 %s（%dx%d，本体占画面 %.0f%%）"
           % (tex_path, SIZE, SIZE, (arr[..., 3] > 16).mean() * 100))
 
-    for item_id in CHIP_ITEMS:
+    for item_id in chip_items():
         model = {"parent": "minecraft:item/generated",
                  "textures": {"layer0": "tacz_gun_level:item/tactical_chip"}}
         path = os.path.join(OUT_MODEL, item_id + ".json")
