@@ -48,7 +48,7 @@
 卸下的芯片落在中间卸出槽。槽位看等级：LV3 一颗、LV5 两颗，同款芯片不能重复装；
 芯片记录在枪物品 NBT `tacz_gun_level_chips`，枪的说明里只列「已安装芯片：XX」，具体数值看芯片自己的 tooltip。
 
-十一颗（获取方式见下方「金芯片获取链」）：
+十二颗（获取方式见下方「金芯片获取链」）：
 
 | 芯片 | 效果 |
 | --- | --- |
@@ -63,6 +63,7 @@
 | 灵风之祝 | **第一颗带主动技能的芯片**，只认风元素枪：手持装了它的风枪时可以二段跳、不吃摔落伤害；按技能键（默认 V，「控制」里能改）开「风的护佑」—— 移速 +30% 持续 10 秒，期间**下一次扩散**把牵引到的目标直接拽到反应目标那一格，冷却 30 秒，冷却走完飘一行「风的护佑已就绪」。一次按键只交给**槽位顺序里第一颗有主动技能的芯片**，它在冷却里就什么都不放 |
 | 迅雷之音 | **第二颗带主动技能的芯片**：装备者的射速 +16%，主弹匣容量 −20%（拿容量换射速）；若装备了雷元素核芯，获得主动技能**迅捷闪冲** —— 按技能键（默认 V）向玩家方向冲刺 3 格（走碰撞检测，不能穿墙）并且主弹匣立刻获得 10 发子弹（**可以突破面板上限**），冷却 12 秒，每命中 5 次减少一秒冷却，冷却走完飘一行「迅捷闪冲已就绪」 |
 | 愈战愈勇 | 进入战斗后获得 3% 伤害加成，每次攻击命中时获得 0.1% × 永恒改装等级的伤害加成，上限 15% × 永恒改装等级（LV5 = 75%，要 145 次命中才到顶），脱战后 3 秒重置 |
+| 烈焰咆哮 | **第三颗带主动技能的芯片**：移动速度 −40%（切走武器后这个减速还要再拖 3 秒，不能靠换枪甩掉代价）；获得 4% × 永恒改装等级的**头部**伤害加成，且造成伤害时若没打中头，有 10% 概率**视为命中头部**（这一发的暴击率每 1% 给该概率 +0.5%，最多靠这种方式 +40%）；装备火元素核芯时获得主动技能**咆哮一击** —— 立刻进行一次换弹，但这一匣只装填 1 发（匣里原有的子弹退回后备弹匣），5 秒内打出这一发则基础伤害改为原本的 400%（火箭筒的爆炸段同步放大），用掉之后要靠这把枪再击杀 3 次或命中头部 5 次才刷新 |
 
 前两颗**要命中了才算触发**：概率在子弹生成时掷（每发一次，穿透到的多个目标共享同一个判定），
 但激化窗口、穿甲加成、提示都挂在命中结算上，所以空开枪既不会开窗口也不会飘字。
@@ -109,7 +110,7 @@ sks +16.7%、ai_awp/m95 +10.5%、霰弹与火箭 ≈0（`python tools/_aurora.py
 纯点头的构筑基本只剩 +4.5% —— 这颗芯片是「贴脸乱扫」的收益模型，不是「精准爆头」的。
 和连环暴击同装时两档暴击率是加在同一次掷骰上的（`chipCritChancePerLevel` 常驻 + 激化 + 势如破竹）。
 
-凝晶召唤是这十一颗里唯一带实体的：`RockConstructEntity` 直接继承原版 `ZombieEntity`，
+凝晶召唤是这十二颗里唯一带实体的：`RockConstructEntity` 直接继承原版 `ZombieEntity`，
 `initGoals()` 整个重写（不调 `super`，免得带上破门、逛村庄、啃海龟蛋这些僵尸习惯）：
 目标选择器只挂 1 号 `RevengeGoal`（谁打它它打谁），行为器挂 `ZombieAttackGoal` + `WanderAroundFarGoal`，
 **主动索敌不挂 goal**、由 `tick()` 每 5 tick 自己扫（`seekNearestMonster`，原因见下面的「呆滞」），
@@ -238,6 +239,40 @@ sks +16.7%、ai_awp/m95 +10.5%、霰弹与火箭 ≈0（`python tools/_aurora.py
   而 3 秒没命中就清零，所以它是「一场长战斗里滚起来」的收益，换弹、赶路都会掉回起点。
   起手那 3% 不吃等级，因此低等级枪的第一发相对更划算。
 
+烈焰咆哮是第三颗主动技能芯片，也是第一颗**要动玩家弹药库存**的芯片，几条口径记清楚：
+
+- **咆哮匣 = 容量 1 的特殊弹匣**，不是「往弹匣里塞一发」那么简单：匣里原有的子弹要退回后备弹匣，
+  再从后备真实扣 1 发装进去，并且**这一匣的容量在这一状态就是 1**（挂在 `AttachmentDataUtils
+  getAmmoCountWithAttachment` 那个唯一真值上，和迅雷之音的 −20% 同一条链，咆哮优先并直接覆盖乘算）。
+  容量顶成 1 带来一个白送的好处：TACZ 的换弹起手检查是 `current >= capacity` 就 false，
+  所以咆哮匣期间玩家**按 R 换不了弹**，不存在「中途一次普通换弹把特殊弹洗掉」的中间态。
+- **技能全程绕开 TACZ 的换弹状态机**（它做不到「只装 1 发、立刻」）：自己扫 `player.getInventory().main`，
+  判兼容只用 `IAmmo#isAmmoOfGun` 与 `IAmmoBox#isAmmoBoxOfGun`（弹匣盒按盒内 `getAmmoCount` 算），
+  退弹走 `insertStack`、塞不下就 `dropItem` 掉在脚下，扣弹走 `decrement` / `setAmmoCount`。
+  弹药物品从 `TimelessAPI.getCommonGunIndex(gunId).getGunData().getAmmoId()` 拿注册 id 反查 ——
+  **认不出弹药物品就整个技能不放**，宁可什么都不发生也不能把匣里的子弹凭空吞掉。
+- **状态机为什么不会来覆盖我们写的值**：`lambda$reload$0` 只设 `reloadStateType`/`reloadTimestamp`，
+  真正 `setCurrentAmmoCount` 在 `tickReloadState` 的 FEEDING→FINISHING 那一跳，而它补弹的量是
+  `容量 − 当前`；咆哮匣期间这两个都是 1，需求量算出来就是 0，所以即便玩家在换弹中途按了技能，
+  既不会被补满整匣、也不会把我们已经手扣的那 1 发重复扣一遍。
+- **「只有这一发吃 400%」是靠出膛那一刻抹标记实现的**：子弹构造里先读枪 NBT 的截止时刻定格
+  `gunlevel$roarRound`，服务端紧接着 `endMag`，所以下一发生成时标记已经不在了。
+  爆炸段（重武器）不吃 `tacAttackEntity` 那条链，所以 400% 要在构造里单独乘到 `explosionDamage` 字段上，
+  否则火箭筒这类「基础伤害改 400%」就只体现在直击那一段。
+- **爆头判定只掷一次并记档**（`gunlevel$headHit`）：伤害缩放那一步（`tacAttackEntity` 的 HEAD）掷，
+  命中结算那侧要用同一个结果去记「爆头 5 次」的刷新计数，不能各掷各的。
+  「每 1% 暴击率 +0.5%」用的是**这一发实际掷骰的总暴击率**（面板 + LV5 + 芯片常驻 + 激化 + 势如破竹），
+  封顶只封「靠暴击率挣来的那部分」，初始那 10% 是芯片自带的。
+  转化**只管这颗芯片自己的增伤与计数** —— 势如破竹那档「非头部」仍然看 TACZ 的真实爆头标记，
+  免得一颗芯片悄悄改了另一颗的判定口径。
+- **刷新计数按枪记**（用户口径「此武器击杀 3 次」）：`used`/`kills`/`heads` 全在枪物品 NBT 上，
+  两把装了这颗芯片的枪各攒各的；命中结算里用 `findGunStack` 按 gunId 再找一次那把枪。
+  按发计（强击连发的额外攻击是递归进来的，不重复叠计数），够数那一刻飘「咆哮一击已就绪」。
+- **−40% 移速必须两端各挂一次**（和风的护佑同一个原因：1.20.1 玩家移动是客户端预测的，
+  原版又不同步玩家属性），走 `tacz_gun_level:roar_speed` 那个 boolean 包，两端同一个 UUID 的
+  `MULTIPLY_TOTAL` 修正、配负值。拖尾按玩家记「最后一次拿着这把枪是哪一刻」，
+  只要「正拿着」或「刚放下不到 3 秒」就挂着减速。
+
 **芯片说明的排版约束**：1.20.1 的 tooltip **完全不换行**（`TooltipComponent` 只有 `getWidth`，没有 `wrapLines`），
 一行有多宽就画多宽，超出屏幕的部分直接看不见 —— 所以 lang 里**一行只讲一件事，中文控制在 20 字以内**，
 信息多就拆成多行（净化领域现在八行）。**断行只能在原句的标点处切，措辞一个字都不能动**：
@@ -261,7 +296,7 @@ sks +16.7%、ai_awp/m95 +10.5%、霰弹与火箭 ≈0（`python tools/_aurora.py
 
 ## 金芯片获取链
 
-上面这十一颗在设定上就是**金芯片**（后续会加更常见的紫芯片、蓝芯片，同一套 `Chip` 枚举与按颜色分图的空间已留好）。
+上面这十二颗在设定上就是**金芯片**（后续会加更常见的紫芯片、蓝芯片，同一套 `Chip` 枚举与按颜色分图的空间已留好）。
 它们的获取走「随机抽 + 保底自选」双轨，配方与产物由 `python tools/make_chip_recipes.py` 生成
 （它解析 `Chip.java` 的枚举常量，所以**加一颗新芯片只要重跑这个脚本**，随机包/自选池/双向配方会一起跟上）：
 
@@ -318,7 +353,11 @@ LV5 永恒贯穿：额外 2 段穿透、弹道变曳光弹、武器面板暴击�
 `chipWindGuardSpeed` / `chipWindGuardSeconds` / `chipWindGuardCooldownSeconds` /
 `chipThunderRate` / `chipThunderMagPenalty` / `chipThunderDashBlocks` / `chipThunderDashAmmo` /
 `chipThunderCooldownSeconds` / `chipThunderHitsPerSecond` /
-`chipFervorBase` / `chipFervorPerHit` / `chipFervorCapPerLevel` / `chipFervorResetSeconds`），
+`chipFervorBase` / `chipFervorPerHit` / `chipFervorCapPerLevel` / `chipFervorResetSeconds` /
+`chipRoarSpeedPenalty` / `chipRoarLingeringSeconds` / `chipRoarHeadDamagePerLevel` /
+`chipRoarFakeHeadChance` / `chipRoarFakeHeadPerCrit` / `chipRoarFakeHeadBonusCap` /
+`chipRoarMagAmmo` / `chipRoarDamageMultiplier` / `chipRoarEmpowerSeconds` /
+`chipRoarKillsToRefresh` / `chipRoarHeadshotsToRefresh`），
 tooltip 里的数字直接由这些字段算出。缺字段会自动补默认值；改完重启生效。
 
 ## 实现要点

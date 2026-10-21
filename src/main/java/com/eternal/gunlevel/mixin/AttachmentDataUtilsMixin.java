@@ -1,6 +1,8 @@
 package com.eternal.gunlevel.mixin;
 
+import com.eternal.gunlevel.GunLevelMod;
 import com.eternal.gunlevel.effect.ThunderVoiceState;
+import com.eternal.gunlevel.item.GunRoarData;
 import com.tacz.guns.resource.pojo.data.gun.GunData;
 import net.minecraft.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -9,11 +11,11 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * 迅雷之音的主弹匣容量减少。
+ * 主弹匣容量的唯一改写点。
  *
  * <p>锚在 {@code AttachmentDataUtils.getAmmoCountWithAttachment}：TACZ 里「这一匣装满是多少发」
- * 只有这一个来源，容量 HUD、换弹要抽多少发都是从它算出来的，所以减容量必须在这儿减，
- * 别处改都是只改显示。极光匣的翻倍在换弹那条局部变量上（见 LivingEntityReloadMixin），两者互不影响。
+ * 只有这一个来源，容量 HUD、换弹要抽多少发都是从它算出来的，所以改容量必须在这儿改，
+ * 别处动都是只改显示。极光匣的翻倍在换弹那条局部变量上（见 LivingEntityReloadMixin），两者互不影响。
  */
 @Mixin(com.tacz.guns.util.AttachmentDataUtils.class)
 public abstract class AttachmentDataUtilsMixin {
@@ -21,8 +23,16 @@ public abstract class AttachmentDataUtilsMixin {
 	@Inject(method = "getAmmoCountWithAttachment", at = @At("RETURN"), cancellable = true, remap = false)
 	private static void gunlevel$capacity(ItemStack gun, GunData data, CallbackInfoReturnable<Integer> cir) {
 		int capacity = cir.getReturnValue();
+		if (capacity <= 0) {
+			return;
+		}
+		// 咆哮匣直接顶成「这一匣只有一发」：它是技能造出来的特殊状态，不参与迅雷那档乘算
+		if (GunRoarData.isMagOn(gun)) {
+			cir.setReturnValue(Math.max(1, GunLevelMod.CONFIG.chipRoarMagAmmo));
+			return;
+		}
 		double scale = ThunderVoiceState.capacityScale(gun);
-		if (capacity <= 0 || scale == 1.0) {
+		if (scale == 1.0) {
 			return;
 		}
 		cir.setReturnValue(Math.max(1, (int) Math.round(capacity * scale)));
