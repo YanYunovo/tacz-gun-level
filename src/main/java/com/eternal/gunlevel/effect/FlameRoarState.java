@@ -6,9 +6,12 @@ import com.eternal.gunlevel.item.GunCoreData;
 import com.eternal.gunlevel.item.GunRoarData;
 import com.eternal.gunlevel.util.ChipHints;
 import com.tacz.guns.api.TimelessAPI;
+import com.tacz.guns.api.entity.IGunOperator;
+import com.tacz.guns.api.entity.ReloadState;
 import com.tacz.guns.api.item.IAmmo;
 import com.tacz.guns.api.item.IAmmoBox;
 import com.tacz.guns.api.item.IGun;
+import com.tacz.guns.api.item.builder.AmmoItemBuilder;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.LivingEntity;
@@ -16,11 +19,8 @@ import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.attribute.EntityAttributeInstance;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.network.PacketByteBuf;
-import net.minecraft.registry.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
@@ -109,10 +109,17 @@ public final class FlameRoarState {
 			return;
 		}
 		IGun iGun = IGun.getIGunOrNull(gun);
-		Item ammoItem = ammoItem(gun);
+		Identifier ammoId = ammoId(gun);
 		int load = GunLevelMod.CONFIG.chipRoarMagAmmo;
-		if (iGun == null || ammoItem == null) {
-			// 认不出弹药物品就整个不放：宁可什么都不发生，也不能把匣里的子弹凭空吞掉
+		if (iGun == null || ammoId == null) {
+			// 认不出弹型就整个不放：宁可什么都不发生，也不能把匣里的子弹凭空吞掉
+			return;
+		}
+		// 正在换弹时不动弹匣：状态机在 FEEDING→FINISHING 那一跳会按「容量 − 当前」补弹并写回，
+		// 我们抢在它中间写会打架。这个状态是同步实体数据，服务端读到的最多晚一 tick。
+		ReloadState.StateType state = IGunOperator.fromLivingEntity(player)
+				.getSynReloadState().getStateType();
+		if (state != ReloadState.StateType.NOT_RELOADING) {
 			return;
 		}
 		int inMagazine = Math.max(0, iGun.getCurrentAmmoCount(gun));
@@ -121,7 +128,7 @@ public final class FlameRoarState {
 			return;
 		}
 		if (inMagazine > 0) {
-			returnToReserve(player, ammoItem, inMagazine);
+			returnToReserve(player, ammoId, inMagazine);
 		}
 		takeFromReserve(player, gun, load);
 		iGun.setCurrentAmmoCount(gun, load);
@@ -153,13 +160,15 @@ public final class FlameRoarState {
 		return 0;
 	}
 
-	private static void returnToReserve(ServerPlayerEntity player, Item ammoItem, int rounds) {
-		int max = new ItemStack(ammoItem).getMaxCount();
+	private static void returnToReserve(ServerPlayerEntity player, Identifier ammoId, int rounds) {
+		// 造弹只能走 AmmoItemBuilder：TACZ 全模组共用一个弹药物品，弹型写在 NBT 的 AmmoId 上，
+		// 所以 new ItemStack(某个物品) 造不出子弹；堆叠上限也得先带上弹型才读得到（按弹种 json 的 stack_size）
+		int max = Math.max(1, AmmoItemBuilder.create().setId(ammoId).setCount(1).build().getMaxCount());
 		int left = rounds;
 		while (left > 0) {
 			int size = Math.min(left, max);
 			left -= size;
-			ItemStack stack = new ItemStack(ammoItem, size);
+			ItemStack stack = AmmoItemBuilder.create().setId(ammoId).setCount(size).build();
 			// insertStack 塞不下的部分留在 stack 里并返回 false，剩下的掉在脚下，绝不凭空消失
 			if (!player.getInventory().insertStack(stack) && !stack.isEmpty()) {
 				player.dropItem(stack, false);
@@ -194,20 +203,18 @@ public final class FlameRoarState {
 		}
 	}
 
-	/** 弹药物品：TACZ 的弹型 id 就是弹物品自己的注册 id（isAmmoOfGun 内部也是这么比的） */
-	private static Item ammoItem(ItemStack gun) {
+	/**
+	 * 这把枪用的弹型 id。注意它是**逻辑弹型**而不是物品注册 id —— TACZ 所有弹药共用一个弹药物品，
+	 * 弹型写在 NBT 的 AmmoId 上，所以拿这个 id 去查物品注册表只会拿到空气。
+	 */
+	private static Identifier ammoId(ItemStack gun) {
 		IGun iGun = IGun.getIGunOrNull(gun);
 		if (iGun == null) {
 			return null;
 		}
-		Identifier ammoId = TimelessAPI.getCommonGunIndex(iGun.getGunId(gun))
+		return TimelessAPI.getCommonGunIndex(iGun.getGunId(gun))
 				.map(index -> index.getGunData().getAmmoId())
 				.orElse(null);
-		if (ammoId == null) {
-			return null;
-		}
-		Item item = Registries.ITEM.get(ammoId);
-		return item == Items.AIR ? null : item;
 	}
 
 	public static void clear() {
