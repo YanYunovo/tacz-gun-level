@@ -2,6 +2,7 @@ package com.eternal.gunlevel.client;
 
 import com.eternal.gunlevel.GunLevelMod;
 import com.eternal.gunlevel.effect.FlameRoarState;
+import com.eternal.gunlevel.effect.HuntState;
 import com.eternal.gunlevel.effect.WindGuardState;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -42,6 +43,10 @@ public final class ChipSkillKeys {
 		// 烈焰咆哮的减速：同一个形状，两端各挂一份移速修正（原版不同步玩家属性）
 		ClientPlayNetworking.registerGlobalReceiver(GunLevelMod.id(FlameRoarState.SPEED_CHANNEL_ID),
 				(client, handler, buf, sender) -> FlameRoarState.applySpeedClient(client.player,
+						buf.readBoolean()));
+		// 狩猎时刻那档移速加成：同一个形状，两端各挂一份
+		ClientPlayNetworking.registerGlobalReceiver(GunLevelMod.id(HuntState.SPEED_CHANNEL_ID),
+				(client, handler, buf, sender) -> HuntState.applySpeedClient(client.player,
 						buf.readBoolean()));
 		return keys;
 	}

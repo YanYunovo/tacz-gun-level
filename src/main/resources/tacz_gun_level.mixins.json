@@ -12,7 +12,8 @@
     "LivingEntityReloadMixin",
     "LivingEntityShootMixin",
     "ModernKineticGunItemMixin",
-    "EntityKineticBulletMixin"
+    "EntityKineticBulletMixin",
+    "AmmoCheckHuntMixin"
   ],
   "client": [
     "ClientGunTooltipMixin",

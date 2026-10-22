@@ -1,6 +1,7 @@
 package com.eternal.gunlevel.mixin;
 
 import com.eternal.gunlevel.effect.LevelScaling;
+import com.eternal.gunlevel.effect.HuntState;
 import com.eternal.gunlevel.effect.ThunderVoiceState;
 import com.tacz.guns.resource.pojo.data.gun.GunData;
 import com.tacz.guns.resource.pojo.data.gun.InaccuracyType;
@@ -25,6 +26,10 @@ public abstract class GunDataMixin {
 		scale *= LevelScaling.quickenIntervalScale(shooter) * LevelScaling.auroraIntervalScale(shooter, level);
 		// 迅雷之音的射速加成与等级无关，装了就吃
 		scale *= ThunderVoiceState.intervalScale(shooter);
+		// 狩猎时刻：只有爆发窗口那 3 秒吃这一档（标记没了或次数没到 30 就是 1.0）
+		if (shooter != null) {
+			scale *= HuntState.intervalScale(shooter, shooter.getWorld().getTime());
+		}
 		if (interval <= 0 || scale == 1.0) {
 			return;
 		}
