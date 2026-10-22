@@ -37,13 +37,6 @@ import java.util.Map;
 public class ChipSelectMenu extends ScreenHandler implements NamedScreenHandlerFactory {
 	/** C2S：玩家点了哪颗芯片（全局 {@link Chip#ordinal()}，服务端再按品级校验） */
 	public static final Identifier CHANNEL_ID = GunLevelMod.id("chip_select");
-	/**
-	 * 选择区排版：一格 20px、间隔 2px，最多两行（原版容器底图给自定义区留的高度只放得下两行，
-	 * 所以列数按本品级的芯片数算出来，最多 7 列 = 14 颗，以后加芯片也还在两行里）。
-	 */
-	public static final int CELL = 22;
-	public static final int GRID_Y = 20;
-	public static final int PANEL_WIDTH = 176;
 
 	private static final Map<ChipTier, ScreenHandlerType<ChipSelectMenu>> TYPES =
 			new EnumMap<>(ChipTier.class);
@@ -79,18 +72,6 @@ public class ChipSelectMenu extends ScreenHandler implements NamedScreenHandlerF
 
 	public List<Chip> choices() {
 		return tier.chips();
-	}
-
-	public int columns() {
-		return Math.max(1, Math.min(7, (choices().size() + 1) / 2));
-	}
-
-	public int cellX(int index) {
-		return (PANEL_WIDTH - columns() * CELL + 2) / 2 + (index % columns()) * CELL;
-	}
-
-	public int cellY(int index) {
-		return GRID_Y + (index / columns()) * CELL;
 	}
 
 	/** 服务端收包：只认「当前确实开着这个界面」的玩家，一次消耗一个自选包 */
