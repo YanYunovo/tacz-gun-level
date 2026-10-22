@@ -21,6 +21,7 @@ NS = "tacz_gun_level"
 JAVA = ROOT / "src/main/java/com/eternal/gunlevel/effect"
 
 # 品级 -> (工作台排版, 字母对应的材料)。中心最贵，四角次之，十字最便宜。
+# 档次是用户定的：蓝 < 紫 < 金，所以中心依次是 铁锭 / 钻石 / 下界合金锭。
 RANDOM_SHAPE = {
     "GOLD": (["GRG", "RNR", "GRG"],
              {"G": "minecraft:gold_ingot", "R": "minecraft:redstone",
@@ -28,6 +29,9 @@ RANDOM_SHAPE = {
     "BLUE": (["LRL", "RIR", "LRL"],
              {"L": "minecraft:lapis_lazuli", "R": "minecraft:redstone",
               "I": "minecraft:iron_ingot"}),
+    "PURPLE": (["ARA", "RDR", "ARA"],
+               {"A": "minecraft:amethyst_shard", "R": "minecraft:redstone",
+                "D": "minecraft:diamond"}),
 }
 
 
