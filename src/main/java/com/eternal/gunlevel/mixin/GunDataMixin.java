@@ -1,7 +1,10 @@
 package com.eternal.gunlevel.mixin;
 
+import com.eternal.gunlevel.GunLevelMod;
 import com.eternal.gunlevel.effect.LevelScaling;
+import com.eternal.gunlevel.effect.Chip;
 import com.eternal.gunlevel.effect.HuntState;
+import com.eternal.gunlevel.item.GunChipData;
 import com.eternal.gunlevel.effect.ThunderVoiceState;
 import com.tacz.guns.resource.pojo.data.gun.GunData;
 import com.tacz.guns.resource.pojo.data.gun.InaccuracyType;
@@ -29,6 +32,11 @@ public abstract class GunDataMixin {
 		// 狩猎时刻：只有爆发窗口那 3 秒吃这一档（标记没了或次数没到 30 就是 1.0）
 		if (shooter != null) {
 			scale *= HuntState.intervalScale(shooter, shooter.getWorld().getTime());
+		}
+		// 蓝芯片·射速改造：定值一档，和等级无关
+		if (shooter != null && GunChipData.get(shooter.getMainHandStack())
+				.contains(Chip.FIRE_RATE_MOD)) {
+			scale *= 1.0 / (1.0 + GunLevelMod.CONFIG.chipBlueFireRate);
 		}
 		if (interval <= 0 || scale == 1.0) {
 			return;

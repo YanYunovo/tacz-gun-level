@@ -16,6 +16,9 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 SRC = os.path.join("tools", "chip_assets", "tactical_chip_source.png")
+# 品级 -> 贴图文件名。金芯片这张由本脚本从 alpha 源图派生；
+# 蓝/紫那两张是黑底渲染图，走 tools/chip_icon_keying.py 抠底后手工拷进来（本脚本只负责发模型）。
+TIER_TEXTURE = {"GOLD": "tactical_chip_gold", "BLUE": "tactical_chip_blue", "PURPLE": "tactical_chip_purple"}
 ASSETS = os.path.join("src", "main", "resources", "assets", "tacz_gun_level")
 OUT_TEX = os.path.join(ASSETS, "textures", "item")
 OUT_MODEL = os.path.join(ASSETS, "models", "item")
@@ -28,14 +31,15 @@ FRINGE_ALPHA = 24
 MARGIN_RATIO = 0.02
 
 
-def chip_items():
+def chip_models():
     """物品模型清单直接从 Chip 枚举读，别手写一张表（迅雷之音那次就漏在表外了）"""
     with open(CHIP_ENUM, encoding="utf-8") as f:
         src = f.read()
     body = src[src.index("public enum Chip"):]
     body = body[:body.index("public String displayName")]
-    return ["tactical_chip_" + n.lower()
-            for n in re.findall(r"^\t([A-Z][A-Z0-9_]+)[,;]$", body, re.M)]
+    # 连品级一起读出来：每个品级一张贴图，模型得知道自己该引哪张
+    return {("tactical_chip_" + name.lower()): TIER_TEXTURE[tier]
+            for name, tier in re.findall(r"^\t([A-Z][A-Z0-9_]+)\(ChipTier\.(\w+)\)[,;]$", body, re.M)}
 
 
 def crop_to_body(im):
@@ -64,14 +68,14 @@ def main():
     tex = tex.filter(ImageFilter.UnsharpMask(radius=max(1, SIZE // 64), percent=110, threshold=2))
     arr = np.array(tex)
     arr[..., 3][arr[..., 3] < FRINGE_ALPHA] = 0
-    tex_path = os.path.join(OUT_TEX, "tactical_chip.png")
+    tex_path = os.path.join(OUT_TEX, TIER_TEXTURE["GOLD"] + ".png")
     Image.fromarray(arr, "RGBA").save(tex_path)
     print("写出 %s（%dx%d，本体占画面 %.0f%%）"
           % (tex_path, SIZE, SIZE, (arr[..., 3] > 16).mean() * 100))
 
-    for item_id in chip_items():
+    for item_id, texture in chip_models().items():
         model = {"parent": "minecraft:item/generated",
-                 "textures": {"layer0": "tacz_gun_level:item/tactical_chip"}}
+                 "textures": {"layer0": "tacz_gun_level:item/" + texture}}
         path = os.path.join(OUT_MODEL, item_id + ".json")
         with open(path, "w", encoding="utf-8") as f:
             json.dump(model, f, indent=2)
