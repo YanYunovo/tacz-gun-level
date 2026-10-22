@@ -17,8 +17,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 金芯片自选包的界面：上半区把所有金芯片摆成网格，点一颗就把序号发给服务端；
+ * 芯片自选包的界面：上半区把本品级的芯片摆成网格，点一颗就把序号发给服务端；
  * 下半区是玩家自己的背包（数量同步走的是这个容器的 sendContentUpdates，所以必须带上）。
+ * 金蓝两档共用这一个 Screen 类，摆哪一档看菜单实例的品级。
  */
 public class ChipSelectScreen extends HandledScreen<ChipSelectMenu> {
 	private final List<ChipButton> choices = new ArrayList<>();
@@ -34,10 +35,10 @@ public class ChipSelectScreen extends HandledScreen<ChipSelectMenu> {
 	protected void init() {
 		super.init();
 		choices.clear();
-		Chip[] chips = Chip.values();
-		for (int i = 0; i < chips.length; i++) {
-			ChipButton button = new ChipButton(this.x + ChipSelectMenu.cellX(i),
-					this.y + ChipSelectMenu.cellY(i), chips[i], this.client);
+		List<Chip> chips = this.handler.choices();
+		for (int i = 0; i < chips.size(); i++) {
+			ChipButton button = new ChipButton(this.x + this.handler.cellX(i),
+					this.y + this.handler.cellY(i), chips.get(i), this.client);
 			choices.add(button);
 			this.addDrawableChild(button);
 		}
@@ -47,9 +48,9 @@ public class ChipSelectScreen extends HandledScreen<ChipSelectMenu> {
 	protected void drawBackground(DrawContext context, float delta, int mouseX, int mouseY) {
 		VanillaPanel.draw(context, this.x, this.y);
 		// 每颗芯片一个原版槽框：光秃秃摆物品看着像没互动的装饰
-		for (int i = 0; i < Chip.values().length; i++) {
+		for (int i = 0; i < this.handler.choices().size(); i++) {
 			VanillaPanel.slotFrame(context, this.x, this.y,
-					ChipSelectMenu.cellX(i) + 2, ChipSelectMenu.cellY(i) + 2);
+					this.handler.cellX(i) + 2, this.handler.cellY(i) + 2);
 		}
 	}
 

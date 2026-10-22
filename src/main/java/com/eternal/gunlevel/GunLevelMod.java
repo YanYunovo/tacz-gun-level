@@ -5,12 +5,16 @@ import com.eternal.gunlevel.block.ElementSynthesisTableBlock;
 import com.eternal.gunlevel.block.UpgradeTableBlock;
 import com.eternal.gunlevel.effect.AuroraEffect;
 import com.eternal.gunlevel.effect.Chip;
+import com.eternal.gunlevel.effect.ChipTier;
 import com.eternal.gunlevel.effect.CrystallizationEffect;
 import com.eternal.gunlevel.effect.Element;
 import com.eternal.gunlevel.effect.QuickeningEffect;
 import com.eternal.gunlevel.entity.RockConstructEntity;
+import com.eternal.gunlevel.item.BrokenChipItem;
+import com.eternal.gunlevel.item.ChipPackItem;
 import com.eternal.gunlevel.item.ElementCoreItem;
 import com.eternal.gunlevel.item.EmptyCoreItem;
+import com.eternal.gunlevel.item.RandomChipItem;
 import com.eternal.gunlevel.item.TacticalChipItem;
 import com.eternal.gunlevel.item.UpgradeComponentItem;
 import com.eternal.gunlevel.menu.ChipMenu;
@@ -94,12 +98,21 @@ public class GunLevelMod implements ModInitializer {
 			.<Item>map(TacticalChipItem::new)
 			.toArray(Item[]::new);
 
-	/** 随机金芯片：右键抽一颗金芯片并附赠一个破碎的金芯片，奖池跟着 {@link Chip} 枚举走 */
-	public static final Item RANDOM_GOLD_CHIP = new com.eternal.gunlevel.item.RandomGoldChipItem();
-	/** 破碎的金芯片：拆金芯片的产物，9 个合成一个金芯片自选包 */
-	public static final Item BROKEN_GOLD_CHIP = new com.eternal.gunlevel.item.BrokenGoldChipItem();
-	/** 金芯片自选包：右键开界面，从所有金芯片里挑一颗 */
-	public static final Item GOLD_CHIP_PACK = new com.eternal.gunlevel.item.GoldChipPackItem();
+	/**
+	 * 每个品级一套「随机芯片 / 破碎的芯片 / 芯片自选包」，下标用 {@link ChipTier#ordinal()}。
+	 * 三件的配方与奖池都按品级分叉，以后加紫芯片只在这个枚举里加一项。
+	 */
+	public static final Item[] RANDOM_CHIP = new Item[ChipTier.values().length];
+	public static final Item[] BROKEN_CHIP = new Item[ChipTier.values().length];
+	public static final Item[] CHIP_PACK = new Item[ChipTier.values().length];
+
+	static {
+		for (ChipTier tier : ChipTier.values()) {
+			RANDOM_CHIP[tier.ordinal()] = new RandomChipItem(tier);
+			BROKEN_CHIP[tier.ordinal()] = new BrokenChipItem();
+			CHIP_PACK[tier.ordinal()] = new ChipPackItem(tier);
+		}
+	}
 
 	/** 激化（雷+草）buff：层数在读取射击间隔时折算成射速 */
 	public static final StatusEffect QUICKENING = new QuickeningEffect();
@@ -144,9 +157,11 @@ public class GunLevelMod implements ModInitializer {
 				for (Item chip : CHIPS) {
 					entries.add(chip);
 				}
-				entries.add(RANDOM_GOLD_CHIP);
-				entries.add(BROKEN_GOLD_CHIP);
-				entries.add(GOLD_CHIP_PACK);
+				for (ChipTier tier : ChipTier.values()) {
+					entries.add(RANDOM_CHIP[tier.ordinal()]);
+					entries.add(BROKEN_CHIP[tier.ordinal()]);
+					entries.add(CHIP_PACK[tier.ordinal()]);
+				}
 			})
 			.build();
 
@@ -179,9 +194,11 @@ public class GunLevelMod implements ModInitializer {
 		for (Chip chip : Chip.values()) {
 			Registry.register(Registries.ITEM, id(chip.itemId()), CHIPS[chip.ordinal()]);
 		}
-		Registry.register(Registries.ITEM, id("random_gold_chip"), RANDOM_GOLD_CHIP);
-		Registry.register(Registries.ITEM, id("broken_gold_chip"), BROKEN_GOLD_CHIP);
-		Registry.register(Registries.ITEM, id("gold_chip_pack"), GOLD_CHIP_PACK);
+		for (ChipTier tier : ChipTier.values()) {
+			Registry.register(Registries.ITEM, id(tier.randomChipId()), RANDOM_CHIP[tier.ordinal()]);
+			Registry.register(Registries.ITEM, id(tier.brokenChipId()), BROKEN_CHIP[tier.ordinal()]);
+			Registry.register(Registries.ITEM, id(tier.chipPackId()), CHIP_PACK[tier.ordinal()]);
+		}
 		Registry.register(Registries.ITEM_GROUP, ITEM_GROUP_KEY, ELEMENT_UPGRADE_GROUP);
 		UpgradeMenu.register();
 		SynthesisMenu.register();

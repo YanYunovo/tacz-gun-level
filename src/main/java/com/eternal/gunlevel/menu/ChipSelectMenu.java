@@ -2,6 +2,7 @@ package com.eternal.gunlevel.menu;
 
 import com.eternal.gunlevel.GunLevelMod;
 import com.eternal.gunlevel.effect.Chip;
+import com.eternal.gunlevel.effect.ChipTier;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -17,47 +18,45 @@ import net.minecraft.screen.slot.Slot;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
 /**
- * 金芯片自选包的选择界面。
+ * 芯片自选包的界面，一个品级一个菜单类型。
  *
- * <p>为什么不是工作台配方：9 个破碎金芯片的输入完全相同，挂 9 条同输入的配方在合成台上没法让玩家挑，
+ * <p>为什么不是工作台配方：9 个破碎芯片的输入完全相同，挂 9 条同输入的配方在合成台上没法让玩家挑，
  * 拿到的永远是同一条。所以 9 破碎 → 1 自选包，选哪颗交给这个界面，点一下由服务端结算。
+ *
+ * <p>为什么按品级各注册一个类型：客户端只拿得到 {@code ScreenHandlerType}，把品级编在类型上，
+ * 界面开起来就知道该摆金芯片还是蓝芯片，不用为了传一个枚举去碰扩展数据包那套东西。
  *
  * <p>界面里带上玩家自己的背包槽不是为了让玩家整理背包，而是背包数量的同步走的就是当前容器的
  * {@code sendContentUpdates}：不带槽位的话，扣掉一个自选包、多出一颗芯片这些变化客户端根本看不到。
  */
 public class ChipSelectMenu extends ScreenHandler implements NamedScreenHandlerFactory {
-	/** C2S：玩家点了第几颗芯片（{@link Chip#ordinal()}） */
+	/** C2S：玩家点了哪颗芯片（全局 {@link Chip#ordinal()}，服务端再按品级校验） */
 	public static final Identifier CHANNEL_ID = GunLevelMod.id("chip_select");
 	/**
 	 * 选择区排版：一格 20px、间隔 2px，最多两行（原版容器底图给自定义区留的高度只放得下两行，
-	 * 所以列数按芯片数算出来，最多 7 列 = 14 颗，以后加金芯片也还在两行里）。
+	 * 所以列数按本品级的芯片数算出来，最多 7 列 = 14 颗，以后加芯片也还在两行里）。
 	 */
 	public static final int CELL = 22;
 	public static final int GRID_Y = 20;
 	public static final int PANEL_WIDTH = 176;
 
-	public static int columns() {
-		int n = Chip.values().length;
-		return Math.max(1, Math.min(7, (n + 1) / 2));
+	private static final Map<ChipTier, ScreenHandlerType<ChipSelectMenu>> TYPES =
+			new EnumMap<>(ChipTier.class);
+
+	private final ChipTier tier;
+
+	public static ScreenHandlerType<ChipSelectMenu> typeOf(ChipTier tier) {
+		return TYPES.get(tier);
 	}
 
-	public static int gridX() {
-		return (PANEL_WIDTH - columns() * CELL + 2) / 2;
-	}
-
-	public static int cellX(int index) {
-		return gridX() + (index % columns()) * CELL;
-	}
-
-	public static int cellY(int index) {
-		return GRID_Y + (index / columns()) * CELL;
-	}
-
-	public static ScreenHandlerType<ChipSelectMenu> TYPE;
-
-	public ChipSelectMenu(int syncId, PlayerInventory playerInventory) {
-		super(TYPE, syncId);
+	public ChipSelectMenu(int syncId, PlayerInventory playerInventory, ChipTier tier) {
+		super(TYPES.get(tier), syncId);
+		this.tier = tier;
 		int row;
 		for (row = 0; row < 3; row++) {
 			for (int col = 0; col < 9; col++) {
@@ -69,8 +68,29 @@ public class ChipSelectMenu extends ScreenHandler implements NamedScreenHandlerF
 		}
 	}
 
+	/** 每个品级注册一个类型，id 带品级名（chip_select_gold / chip_select_blue） */
 	public static void register() {
-		TYPE = ScreenHandlerRegistry.registerSimple(GunLevelMod.id("chip_select"), ChipSelectMenu::new);
+		for (ChipTier tier : ChipTier.values()) {
+			TYPES.put(tier, ScreenHandlerRegistry.registerSimple(
+					GunLevelMod.id("chip_select_" + tier.id()),
+					(syncId, inventory) -> new ChipSelectMenu(syncId, inventory, tier)));
+		}
+	}
+
+	public List<Chip> choices() {
+		return tier.chips();
+	}
+
+	public int columns() {
+		return Math.max(1, Math.min(7, (choices().size() + 1) / 2));
+	}
+
+	public int cellX(int index) {
+		return (PANEL_WIDTH - columns() * CELL + 2) / 2 + (index % columns()) * CELL;
+	}
+
+	public int cellY(int index) {
+		return GRID_Y + (index / columns()) * CELL;
 	}
 
 	/** 服务端收包：只认「当前确实开着这个界面」的玩家，一次消耗一个自选包 */
@@ -85,18 +105,23 @@ public class ChipSelectMenu extends ScreenHandler implements NamedScreenHandlerF
 	private static void choose(net.minecraft.server.network.ServerPlayerEntity player, int ordinal) {
 		Chip[] chips = Chip.values();
 		if (ordinal < 0 || ordinal >= chips.length
-				|| !(player.currentScreenHandler instanceof ChipSelectMenu)) {
+				|| !(player.currentScreenHandler instanceof ChipSelectMenu menu)) {
+			return;
+		}
+		Chip chip = chips[ordinal];
+		// 序号是客户端发的，必须确认它就在这个包对应的品级里，否则蓝自选包能点出金芯片
+		if (chip.tier() != menu.tier) {
 			return;
 		}
 		PlayerInventory inventory = player.getInventory();
-		int slot = inventory.getSlotWithStack(new ItemStack(GunLevelMod.GOLD_CHIP_PACK));
+		int slot = inventory.getSlotWithStack(new ItemStack(GunLevelMod.CHIP_PACK[menu.tier.ordinal()]));
 		if (slot < 0) {
 			return;
 		}
 		inventory.main.get(slot).decrement(1);
-		ItemStack chip = new ItemStack(GunLevelMod.CHIPS[ordinal]);
-		if (!inventory.insertStack(chip)) {
-			player.dropItem(chip, false);
+		ItemStack given = new ItemStack(GunLevelMod.CHIPS[chip.ordinal()]);
+		if (!inventory.insertStack(given)) {
+			player.dropItem(given, false);
 		}
 		// 挑完就关：自选包一次只换一颗，留着界面只会让人以为还能再点
 		player.closeHandledScreen();
@@ -104,12 +129,12 @@ public class ChipSelectMenu extends ScreenHandler implements NamedScreenHandlerF
 
 	@Override
 	public ScreenHandler createMenu(int syncId, PlayerInventory playerInventory, PlayerEntity player) {
-		return new ChipSelectMenu(syncId, playerInventory);
+		return new ChipSelectMenu(syncId, playerInventory, tier);
 	}
 
 	@Override
 	public Text getDisplayName() {
-		return Text.translatable("container.tacz_gun_level.chip_select");
+		return Text.translatable("container.tacz_gun_level.chip_select_" + tier.id());
 	}
 
 	@Override

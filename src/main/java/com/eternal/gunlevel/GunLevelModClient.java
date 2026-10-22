@@ -31,7 +31,9 @@ public class GunLevelModClient implements ClientModInitializer {
 		ScreenRegistry.register(UpgradeMenu.TYPE, UpgradeMenuScreen::new);
 		ScreenRegistry.register(SynthesisMenu.TYPE, SynthesisMenuScreen::new);
 		ScreenRegistry.register(ChipMenu.TYPE, ChipMenuScreen::new);
-		ScreenRegistry.register(com.eternal.gunlevel.menu.ChipSelectMenu.TYPE, ChipSelectScreen::new);
+		for (com.eternal.gunlevel.effect.ChipTier tier : com.eternal.gunlevel.effect.ChipTier.values()) {
+			ScreenRegistry.register(com.eternal.gunlevel.menu.ChipSelectMenu.typeOf(tier), ChipSelectScreen::new);
+		}
 		EntityRendererRegistry.register(GunLevelMod.ROCK_CONSTRUCT, RockConstructRenderer::new);
 		HudRenderCallback.EVENT.register(chipHud);
 		ChipSkillKeys.register();
