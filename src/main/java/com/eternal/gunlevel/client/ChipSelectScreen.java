@@ -4,10 +4,10 @@ import com.eternal.gunlevel.GunLevelMod;
 import com.eternal.gunlevel.effect.Chip;
 import com.eternal.gunlevel.menu.ChipSelectMenu;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.screen.narration.NarrationMessageBuilder;
+import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.ClickableWidget;
 import net.minecraft.client.item.TooltipContext;
 import net.minecraft.entity.player.PlayerInventory;
@@ -36,12 +36,19 @@ public class ChipSelectScreen extends HandledScreen<ChipSelectMenu> {
 	/** 右边距两颗翻页键：24 宽正好贴到面板内侧（x=144~168） */
 	private static final int NAV_X = GRID_X + COLUMNS * CELL + 2;
 	private static final int NAV_WIDTH = 24;
+	/** 原版按钮的标准高度；CELL 22 里上下各留 1px */
+	private static final int NAV_HEIGHT = 20;
 	/** 页码那行落在网格与背包标题之间那点空档（y=64~73，标题在 74） */
 	private static final int PAGE_TEXT_Y = GRID_Y + VISIBLE_ROWS * CELL;
 
 	private final List<ChipButton> choices = new ArrayList<>();
-	private final PageButton previous;
-	private final PageButton next;
+	/** 原版样式的文字按钮（跟「设置」那种同款），只有一页以上才出现，翻到头自己变灰 */
+	private final ButtonWidget previous = ButtonWidget.builder(
+			Text.translatable("container.tacz_gun_level.chip_select_prev"),
+			button -> turnPage(-1)).dimensions(0, 0, NAV_WIDTH, NAV_HEIGHT).build();
+	private final ButtonWidget next = ButtonWidget.builder(
+			Text.translatable("container.tacz_gun_level.chip_select_next"),
+			button -> turnPage(1)).dimensions(0, 0, NAV_WIDTH, NAV_HEIGHT).build();
 	private int page;
 
 	public ChipSelectScreen(ChipSelectMenu handler, PlayerInventory inventory, Text title) {
@@ -49,8 +56,6 @@ public class ChipSelectScreen extends HandledScreen<ChipSelectMenu> {
 		this.backgroundWidth = VanillaPanel.WIDTH;
 		this.backgroundHeight = VanillaPanel.HEIGHT;
 		this.playerInventoryTitleY = VanillaPanel.HEIGHT - 94;
-		this.previous = new PageButton(this, "prev", -1);
-		this.next = new PageButton(this, "next", 1);
 	}
 
 	private int pages() {
@@ -85,8 +90,14 @@ public class ChipSelectScreen extends HandledScreen<ChipSelectMenu> {
 			button.active = shown;
 		}
 		boolean paged = pages() > 1;
-		previous.moveTo(this.x + NAV_X, this.y + GRID_Y, paged && page > 0);
-		next.moveTo(this.x + NAV_X, this.y + GRID_Y + CELL, paged && page < pages() - 1);
+		// 贴在网格右侧一列，两颗各占一格、上下各留 1px；翻到头变灰，只有一页就整个藏掉
+		previous.visible = next.visible = paged;
+		previous.active = paged && page > 0;
+		next.active = paged && page < pages() - 1;
+		previous.setX(this.x + NAV_X);
+		previous.setY(this.y + GRID_Y + (CELL - NAV_HEIGHT) / 2);
+		next.setX(this.x + NAV_X);
+		next.setY(this.y + GRID_Y + CELL + (CELL - NAV_HEIGHT) / 2);
 	}
 
 	@Override
@@ -161,53 +172,6 @@ public class ChipSelectScreen extends HandledScreen<ChipSelectMenu> {
 
 		List<Text> tooltip() {
 			return this.stack.getTooltip(this.client.player, TooltipContext.BASIC);
-		}
-
-		@Override
-		protected void appendClickableNarrations(NarrationMessageBuilder builder) {
-			appendDefaultNarrations(builder);
-		}
-	}
-
-	/**
-	 * 翻页键：只有一页以上才出现，翻到头就自己变灰（省得点了没反应看着像坏了）。
-	 * 没用 {@code ButtonWidget}：那颗按钮默认按宽度裁字，24px 塞不下「上页」两个字加边距，
-	 * 而这里要的本来就是「和槽框一个味」的小方块，自己画反而不用跟裁字规则较劲。
-	 */
-	private static class PageButton extends ClickableWidget {
-		private final ChipSelectScreen screen;
-		private final int direction;
-		private final Text label;
-
-		PageButton(ChipSelectScreen screen, String name, int direction) {
-			super(0, 0, NAV_WIDTH, CELL,
-					Text.translatable("container.tacz_gun_level.chip_select_" + name));
-			this.screen = screen;
-			this.direction = direction;
-			this.label = this.getMessage();
-		}
-
-		void moveTo(int x, int y, boolean enabled) {
-			setX(x);
-			setY(y);
-			visible = screen.pages() > 1;
-			active = enabled;
-		}
-
-		@Override
-		protected void renderButton(DrawContext context, int mouseX, int mouseY, float delta) {
-			// 槽框在 24x22 的键里居中（slotFrame 画在 x+slotX-1），文字中心正好也是框中心
-			VanillaPanel.slotFrame(context, this.getX(), this.getY(), 4, 3);
-			int color = this.active ? (this.isHovered() ? 0x202020 : 0x404040) : 0xB4B4B4;
-			TextRenderer font = MinecraftClient.getInstance().textRenderer;
-			context.drawText(font, this.label,
-					this.getX() + (this.width - font.getWidth(this.label)) / 2,
-					this.getY() + (this.height - 8) / 2, color, false);
-		}
-
-		@Override
-		public void onClick(double mouseX, double mouseY) {
-			screen.turnPage(direction);
 		}
 
 		@Override
