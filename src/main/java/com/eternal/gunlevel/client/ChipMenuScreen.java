@@ -10,11 +10,11 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
 
 /**
- * 芯片装配台界面：和元素合成台同款原版容器底图，左组装芯片、右组拆芯片。
+ * 芯片装配台界面：深色枪钢面板（槽位烘焙在贴图里），左组装芯片、右组拆芯片。
  */
 public class ChipMenuScreen extends HandledScreen<ChipMenu> {
-	private static final int TEXT = 0x404040;
-	private static final int TEXT_DIM = 0x6C6C6C;
+	private static final int TEXT = VanillaPanel.TEXT;
+	private static final int TEXT_DIM = VanillaPanel.TEXT_DIM;
 	private static final String[] SLOT_KEYS = {
 			"gui.tacz_gun_level.slot_gun", "gui.tacz_gun_level.slot_chip",
 			"gui.tacz_gun_level.slot_result", "gui.tacz_gun_level.slot_gun",
@@ -30,10 +30,7 @@ public class ChipMenuScreen extends HandledScreen<ChipMenu> {
 
 	@Override
 	protected void drawBackground(DrawContext context, float delta, int mouseX, int mouseY) {
-		VanillaPanel.draw(context, this.x, this.y);
-		for (int slotX : ChipMenu.SLOT_X) {
-			VanillaPanel.slotFrame(context, this.x, this.y, slotX, ChipMenu.SLOT_Y);
-		}
+		VanillaPanel.draw(context, this.x, this.y, VanillaPanel.SIX);
 		center(context, "gui.tacz_gun_level.group_chip_install",
 				this.x + ChipMenu.GROUP_INSTALL_CENTER, this.y + 20, TEXT);
 		center(context, "gui.tacz_gun_level.group_chip_unload",
@@ -64,6 +61,14 @@ public class ChipMenuScreen extends HandledScreen<ChipMenu> {
 	public void render(DrawContext context, int mouseX, int mouseY, float delta) {
 		super.render(context, mouseX, mouseY, delta);
 		drawMouseoverTooltip(context, mouseX, mouseY);
+	}
+
+	/** 标题与「物品栏」默认画 0x404040，在钢底上不可读，翻成浅色 */
+	@Override
+	protected void drawForeground(DrawContext context, int mouseX, int mouseY) {
+		context.drawText(this.textRenderer, this.title, this.titleX, this.titleY, TEXT, false);
+		context.drawText(this.textRenderer, this.playerInventoryTitle,
+				this.playerInventoryTitleX, this.playerInventoryTitleY, TEXT_DIM, false);
 	}
 
 	private void center(DrawContext context, String key, int centerX, int y, int color) {

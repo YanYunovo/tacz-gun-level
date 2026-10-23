@@ -11,14 +11,14 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
 
 /**
- * 枪械升级台界面：原版箱子底图（自定义区平铺空白带，槽框另外补画），
- * 上半区放等级/材料提示，一排三个槽位下方带小标签。
+ * 枪械升级台界面：深色枪钢面板（槽位烘焙在贴图里），上半区放等级/材料提示，
+ * 一排三个槽位下方带小标签。
  */
 public class UpgradeMenuScreen extends HandledScreen<UpgradeMenu> {
-	private static final int TEXT = 0x404040;
-	private static final int TEXT_DIM = 0x6C6C6C;
-	private static final int TEXT_OK = 0x3F6E2E;
-	private static final int TEXT_LACK = 0x9C3A2E;
+	private static final int TEXT = VanillaPanel.TEXT;
+	private static final int TEXT_DIM = VanillaPanel.TEXT_DIM;
+	private static final int TEXT_OK = VanillaPanel.TEXT_OK;
+	private static final int TEXT_LACK = VanillaPanel.TEXT_BAD;
 
 	public UpgradeMenuScreen(UpgradeMenu handler, PlayerInventory inventory, Text title) {
 		super(handler, inventory, title);
@@ -29,10 +29,7 @@ public class UpgradeMenuScreen extends HandledScreen<UpgradeMenu> {
 
 	@Override
 	protected void drawBackground(DrawContext context, float delta, int mouseX, int mouseY) {
-		VanillaPanel.draw(context, this.x, this.y);
-		VanillaPanel.slotFrame(context, this.x, this.y, UpgradeMenu.SLOT_GUN_X, UpgradeMenu.SLOT_Y);
-		VanillaPanel.slotFrame(context, this.x, this.y, UpgradeMenu.SLOT_MAT_X, UpgradeMenu.SLOT_Y);
-		VanillaPanel.slotFrame(context, this.x, this.y, UpgradeMenu.SLOT_RESULT_X, UpgradeMenu.SLOT_Y);
+		VanillaPanel.draw(context, this.x, this.y, VanillaPanel.UPGRADE);
 
 		ItemStack gun = handler.container.getStack(UpgradeMenu.SLOT_GUN);
 		int level = gun.isEmpty() ? 0 : GunLevelData.getLevel(gun);
@@ -67,6 +64,14 @@ public class UpgradeMenuScreen extends HandledScreen<UpgradeMenu> {
 		super.render(context, mouseX, mouseY, delta);
 		// 1.20.1 的 HandledScreen#render 不会自己画悬停提示
 		drawMouseoverTooltip(context, mouseX, mouseY);
+	}
+
+	/** 标题与「物品栏」默认画 0x404040，在钢底上不可读，翻成浅色 */
+	@Override
+	protected void drawForeground(DrawContext context, int mouseX, int mouseY) {
+		context.drawText(this.textRenderer, this.title, this.titleX, this.titleY, TEXT, false);
+		context.drawText(this.textRenderer, this.playerInventoryTitle,
+				this.playerInventoryTitleX, this.playerInventoryTitleY, TEXT_DIM, false);
 	}
 
 	private void center(DrawContext context, String key, int centerX, int y, int color) {

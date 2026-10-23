@@ -102,13 +102,13 @@ public class ChipSelectScreen extends HandledScreen<ChipSelectMenu> {
 
 	@Override
 	protected void drawBackground(DrawContext context, float delta, int mouseX, int mouseY) {
-		VanillaPanel.draw(context, this.x, this.y);
-		// 每颗芯片一个原版槽框：光秃秃摆物品看着像没互动的装饰
+		VanillaPanel.draw(context, this.x, this.y, VanillaPanel.SELECT);
+		// 每颗芯片一个槽格（从贴图右上角的备用槽格取）：光秃秃摆物品看着像没互动的装饰
 		int chips = this.handler.choices().size();
 		for (int row = 0; row < VISIBLE_ROWS; row++) {
 			for (int col = 0; col < COLUMNS; col++) {
 				if ((page * VISIBLE_ROWS + row) * COLUMNS + col < chips) {
-					VanillaPanel.slotFrame(context, this.x, this.y,
+					VanillaPanel.slotFrame(context, VanillaPanel.SELECT, this.x, this.y,
 							GRID_X + col * CELL + 2, GRID_Y + row * CELL + 2);
 				}
 			}
@@ -116,13 +116,17 @@ public class ChipSelectScreen extends HandledScreen<ChipSelectMenu> {
 		if (pages() > 1) {
 			VanillaPanel.center(context, Text.translatable("container.tacz_gun_level.chip_select_page",
 							page + 1, pages()), this.textRenderer,
-					this.x + GRID_X + COLUMNS * CELL / 2, this.y + PAGE_TEXT_Y, 0x404040);
+					this.x + GRID_X + COLUMNS * CELL / 2, this.y + PAGE_TEXT_Y, VanillaPanel.TEXT_DIM);
 		}
 	}
 
+	/** 标题画在贴图的标题带里（网格从 y=20 起，压不到），「物品栏」翻浅色 */
 	@Override
 	protected void drawForeground(DrawContext context, int mouseX, int mouseY) {
-		// 每格自带完整芯片说明，标题文字会压在网格上，就不写了
+		context.drawText(this.textRenderer, this.title, this.titleX, this.titleY,
+				VanillaPanel.TEXT, false);
+		context.drawText(this.textRenderer, this.playerInventoryTitle,
+				this.playerInventoryTitleX, this.playerInventoryTitleY, VanillaPanel.TEXT_DIM, false);
 	}
 
 	@Override

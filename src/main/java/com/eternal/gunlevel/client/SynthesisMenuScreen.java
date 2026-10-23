@@ -9,11 +9,11 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
 
 /**
- * 元素合成台界面：和升级台同款原版容器底图，左组合成核芯、右组给枪安装核芯。
+ * 元素合成台界面：深色枪钢面板（槽位烘焙在贴图里），左组合成核芯、右组给枪安装核芯。
  */
 public class SynthesisMenuScreen extends HandledScreen<SynthesisMenu> {
-	private static final int TEXT = 0x404040;
-	private static final int TEXT_DIM = 0x6C6C6C;
+	private static final int TEXT = VanillaPanel.TEXT;
+	private static final int TEXT_DIM = VanillaPanel.TEXT_DIM;
 	private static final String[] SLOT_KEYS = {
 			"gui.tacz_gun_level.slot_material_core", "gui.tacz_gun_level.slot_carrier",
 			"gui.tacz_gun_level.slot_core", "gui.tacz_gun_level.slot_gun",
@@ -29,10 +29,7 @@ public class SynthesisMenuScreen extends HandledScreen<SynthesisMenu> {
 
 	@Override
 	protected void drawBackground(DrawContext context, float delta, int mouseX, int mouseY) {
-		VanillaPanel.draw(context, this.x, this.y);
-		for (int slotX : SynthesisMenu.SLOT_X) {
-			VanillaPanel.slotFrame(context, this.x, this.y, slotX, SynthesisMenu.SLOT_Y);
-		}
+		VanillaPanel.draw(context, this.x, this.y, VanillaPanel.SIX);
 		center(context, "gui.tacz_gun_level.group_core",
 				this.x + SynthesisMenu.GROUP_CORE_CENTER, this.y + 20, TEXT);
 		center(context, "gui.tacz_gun_level.group_install",
@@ -56,6 +53,14 @@ public class SynthesisMenuScreen extends HandledScreen<SynthesisMenu> {
 	public void render(DrawContext context, int mouseX, int mouseY, float delta) {
 		super.render(context, mouseX, mouseY, delta);
 		drawMouseoverTooltip(context, mouseX, mouseY);
+	}
+
+	/** 标题与「物品栏」默认画 0x404040，在钢底上不可读，翻成浅色 */
+	@Override
+	protected void drawForeground(DrawContext context, int mouseX, int mouseY) {
+		context.drawText(this.textRenderer, this.title, this.titleX, this.titleY, TEXT, false);
+		context.drawText(this.textRenderer, this.playerInventoryTitle,
+				this.playerInventoryTitleX, this.playerInventoryTitleY, TEXT_DIM, false);
 	}
 
 	private void center(DrawContext context, String key, int centerX, int y, int color) {
