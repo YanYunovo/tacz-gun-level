@@ -219,7 +219,6 @@ public class GunLevelMod implements ModInitializer {
 			com.eternal.gunlevel.effect.CombatState.tick(server);
 			com.eternal.gunlevel.effect.BloomDomain.tick(server);
 			com.eternal.gunlevel.effect.ChipState.tick(server);
-			com.eternal.gunlevel.effect.AuroraState.tick(server);
 			com.eternal.gunlevel.effect.MomentumState.tick(server);
 			com.eternal.gunlevel.effect.WindGuardState.tick(server);
 			com.eternal.gunlevel.effect.ThunderVoiceState.tick(server);
@@ -233,7 +232,6 @@ public class GunLevelMod implements ModInitializer {
 			com.eternal.gunlevel.effect.CombatState.clear();
 			com.eternal.gunlevel.effect.BloomDomain.clear();
 			com.eternal.gunlevel.effect.ChipState.clear();
-			com.eternal.gunlevel.effect.AuroraState.clear();
 			com.eternal.gunlevel.effect.MomentumState.clear();
 			com.eternal.gunlevel.effect.WindGuardState.clear();
 			com.eternal.gunlevel.effect.ThunderVoiceState.clear();
