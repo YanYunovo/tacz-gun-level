@@ -77,7 +77,7 @@
 | 头部伤害改造 | 提升 10% 头部伤害加成 |
 | 暴击伤害改造 | 暴击伤害提升 10% |
 
-五颗**紫芯片**（档次排在金下面、蓝上面：比金常见，数值仍是定值、不乘等级，稀有度走「少见」那档）：
+六颗**紫芯片**（档次排在金下面、蓝上面：比金常见，数值仍是定值、不乘等级，稀有度走「少见」那档）：
 
 | 芯片 | 效果 |
 | --- | --- |
@@ -86,6 +86,7 @@
 | 节奏射击 | 每次命中后获得 1.5% 伤害加成，上限 20% |
 | 无坚不摧 | 对 60% 血量以上的目标暴击率提升 20% |
 | 勇者无惧 | 受到伤害增加 15%，获得 20% 伤害加成 |
+| 灵动步伐 | 护甲值减少 4 点，移动速度增加 20% |
 
 紫芯片的口径说明（都不进 tooltip，tooltip 只用用户原话）：抵近射击的距离按**命中那一刻射手到目标的直线距离**
 算，和势如破竹同一个判据，15% 增伤与那 10% 暴伤都受这个条件管；抵近/凝神/节奏都是链上多一档连乘的乘区
@@ -99,6 +100,10 @@
 受伤放大挂在**护甲与魔咒减免之前** —— Fabric 用 mixin 改 `LivingEntity#damage` 的入参（yarn 里这个方法
 就是 mojmap 的 `hurt`），Forge 用 `LivingHurtEvent`：字节码里它紧跟 `isInvulnerableTo`、同样在减免之前
 触发，所以两边放大的是同一个量，不会出现两个 loader 数值对不上；代价是厚甲能吸收掉这份加成的一部分。
+灵动步伐是反过来的那笔交易（跑得快换护甲），走 `NimbleState`：主手装了它的枪就挂上「移速 MULTIPLY_TOTAL +20%」
+与「护甲 ADDITION −4」两个修正，**两端各挂同一对 UUID** —— 移速那端不挂客户端等于没挂（客户端按自己的属性算加速），
+护甲那端服务端那份才真参与减伤、客户端那份管 HUD 那排图标，不挂就会出现「图标满甲、实际少吃 4 点」。
+和烈焰咆哮不同，这里**不留切枪拖尾**：收益与代价同时给、同时收，切走枪两边一起还原。
 
 蓝芯片的加成挂在和金芯片同一批读取点上（`GunDataMixin` 的射击间隔、子弹 `gunlevel$applyScale` 的那条链）：
 暴击率加在同一次掷骰上、暴击伤害加在同一个倍率上，伤害与头部伤害则是链上多一档连乘的乘区
@@ -365,7 +370,7 @@ sks +16.7%、ai_awp/m95 +10.5%、霰弹与火箭 ≈0（`python tools/_aurora.py
 
 品级由 `ChipTier` 一个枚举管三件事：用哪张贴图、归哪个奖池、物品稀有度是什么颜色。
 金蓝**完全分池**（随机包与自选包都只在本品级里抽/挑），槽位则共用 —— 一把枪完全可以一金一蓝混装。
-目前十三颗金芯片 + 五颗蓝芯片 + 五颗紫芯片；档次是用户定的 **蓝 < 紫 < 金**（稀有度分别是
+目前十三颗金芯片 + 五颗蓝芯片 + 六颗紫芯片；档次是用户定的 **蓝 < 紫 < 金**（稀有度分别是
 常见 / 少见 / 稀有）。再加一档只需在 `ChipTier` 里加一项，奖池、贴图、配方、创造页都按品级自动分叉
 （`Chip` 的构造参数强制写明品级，不会静默归错池）。
 
@@ -454,7 +459,8 @@ LV5 永恒贯穿：额外 2 段穿透、弹道变曳光弹、武器面板暴击�
 `chipPurpleFocusHealthRatio` / `chipPurpleFocusDamage` /
 `chipPurpleRhythmPerHit` / `chipPurpleRhythmCap` / `chipPurpleRhythmResetSeconds` /
 `chipPurpleUnstoppableHealthRatio` / `chipPurpleUnstoppableCrit` /
-`chipPurpleFearlessDamage` / `chipPurpleFearlessDamageTaken`（五颗紫芯片的定值，同样不乘等级），
+`chipPurpleFearlessDamage` / `chipPurpleFearlessDamageTaken` /
+`chipPurpleNimbleSpeed` / `chipPurpleNimbleArmorPenalty`（六颗紫芯片的定值，同样不乘等级），
 tooltip 里的数字直接由这些字段算出。缺字段会自动补默认值；改完重启生效。
 
 ## 实现要点

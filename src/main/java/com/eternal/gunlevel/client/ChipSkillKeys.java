@@ -48,6 +48,11 @@ public final class ChipSkillKeys {
 		ClientPlayNetworking.registerGlobalReceiver(GunLevelMod.id(HuntState.SPEED_CHANNEL_ID),
 				(client, handler, buf, sender) -> HuntState.applySpeedClient(client.player,
 						buf.readBoolean()));
+		// 灵动步伐：移速 +20% 与护甲 −4 一起挂/一起摘，客户端那份还管 HUD 上那排护甲图标对不对
+		ClientPlayNetworking.registerGlobalReceiver(
+				GunLevelMod.id(com.eternal.gunlevel.effect.NimbleState.CHANNEL_ID),
+				(client, handler, buf, sender) -> com.eternal.gunlevel.effect.NimbleState.applyClient(
+						client.player, buf.readBoolean()));
 		return keys;
 	}
 

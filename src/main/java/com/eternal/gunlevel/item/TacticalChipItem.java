@@ -238,6 +238,11 @@ public class TacticalChipItem extends Item {
 					percent(c.chipPurpleFearlessDamageTaken)));
 			tooltip.add(Text.translatable("item.tacz_gun_level.chip.fearless.2",
 					percent(c.chipPurpleFearlessDamage)));
+		} else if (chip == Chip.NIMBLE_STEP) {
+			tooltip.add(Text.translatable("item.tacz_gun_level.chip.nimble_step.1",
+					number(c.chipPurpleNimbleArmorPenalty)));
+			tooltip.add(Text.translatable("item.tacz_gun_level.chip.nimble_step.2",
+					percent(c.chipPurpleNimbleSpeed)));
 		}
 	}
 
