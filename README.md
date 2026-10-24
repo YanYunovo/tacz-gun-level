@@ -17,7 +17,7 @@
 | 前置模组 | TACZ Fabric 1.20.1（开发目标：社区移植版 1.0.2-hotfix3） |
 | Java | 17+（编译用本机 JDK20 的 release 17） |
 
-成品：`build/libs/tacz-gun-level-1.10.0.jar`（放进 `.minecraft/mods`，和 Fabric API + TACZ Fabric 版一起用）。
+成品：`build/libs/tacz-gun-level-1.20.0.jar`（放进 `.minecraft/mods`，和 Fabric API + TACZ Fabric 版一起用）。
 产物文件名跟着 `archives_base_name=tacz-gun-level`，**与仓库名不同是有意的**：`mod_id=tacz_gun_level` 是枪 NBT 的键名
 和 assets/data 的命名空间，跟着改名会让已升级的枪掉回 LV1。
 
@@ -612,7 +612,7 @@ tooltip 里的数字直接由这些字段算出。缺字段会自动补默认值
 ./gradlew.bat build --offline
 ```
 
-产物 `build/libs/tacz-gun-level-1.10.0.jar`。前置 TACZ 的 jar 放在 `libs/`，`build.gradle` 里是
+产物 `build/libs/tacz-gun-level-1.20.0.jar`。前置 TACZ 的 jar 放在 `libs/`，`build.gradle` 里是
 `modImplementation files('libs/tacz-fabric-1.20.1-1.0.2.jar')`，**这个 jar 不提交进仓库**（第三方产物、体积也大），
 各人自己把下到的 TACZ Fabric 版按同名放进去。
 
