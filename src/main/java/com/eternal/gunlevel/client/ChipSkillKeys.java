@@ -97,13 +97,10 @@ public final class ChipSkillKeys {
 		client.player.fallDistance = 0.0F;
 	}
 
-	/** 二段跳的两颗芯片：灵风之祝（风元素枪）或紫芯片·风灵祝福（任意枪，只看主手） */
+	/** 二段跳的两颗芯片：灵风之祝（风元素枪）或紫芯片·风灵祝福（风元素核芯 + 芯片，只看主手） */
 	private static boolean canAirJump(net.minecraft.entity.LivingEntity entity) {
-		if (WindGuardState.passiveActive(entity)) {
-			return true;
-		}
-		return entity instanceof net.minecraft.entity.player.PlayerEntity player
-				&& com.eternal.gunlevel.item.GunChipData.holdsChip(player.getMainHandStack(),
+		return WindGuardState.passiveActive(entity)
+				|| WindGuardState.purpleWindActive(entity,
 						com.eternal.gunlevel.effect.Chip.WIND_GRACE);
 	}
 }
