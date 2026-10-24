@@ -33,8 +33,10 @@ def bake(name):
     if name == "machine_upgrade":
         for sx in (44, 72, 122):
             slot(d, sx - 1, SLOT_Y - 1)
-        plus(d, 98, SLOT_Y + 9)
-        arrow_right(d, 110, SLOT_Y + 9)
+        # 枪械 + 材料 → 成品：加号在枪械(43~60)与材料(71~88)之间的空隙正中，
+        # 箭头杆+楔形画在材料与成品之间（89~120），尖尖(114)指向成品那格
+        plus(d, 65, SLOT_Y + 8)
+        arrow_right(d, 114, SLOT_Y + 8)
     elif name == "machine_six":
         # 六槽两组的槽间距只有 4px，放不下标记（画上去会盖住中间那格真槽位），
         # 所以这台只有凹槽；+→ 标记只在升级台（素材与成品之间有 30px 空隙）有

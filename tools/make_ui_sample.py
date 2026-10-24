@@ -105,8 +105,10 @@ def plus(d, cx, cy):
 
 
 def arrow_right(d, cx, cy):
-    for i, w in enumerate((1, 3, 5)):
-        d.line((cx - 3 + i, cy - w // 2, cx - 3 + i, cy + w // 2), fill=C_ACCENT)
+    """右向小箭头，cx 是尖尖所在的 x：杆 + 三列楔形（高度 5→3→1，尖朝右指向成品）"""
+    d.line((cx - 6, cy, cx - 2, cy), fill=C_ACCENT)
+    for i, w in enumerate((5, 3, 1)):
+        d.line((cx - 2 + i, cy - w // 2, cx - 2 + i, cy + w // 2), fill=C_ACCENT)
 
 
 def vanilla_button(d, x, y, w, h):
@@ -125,15 +127,13 @@ def screen_texture(base, screen):
     if screen == "upgrade":
         for sx in UPG_SLOTS:
             slot(d, sx - 1, SLOT_Y - 1)
-        plus(d, 98, SLOT_Y + 8)
-        arrow_right(d, 110, SLOT_Y + 8)
+        # 枪械 + 材料 → 成品：加号在枪械与材料之间的空隙，箭头尖指向成品
+        plus(d, 65, SLOT_Y + 8)
+        arrow_right(d, 114, SLOT_Y + 8)
     elif screen in ("synthesis", "chip"):
         for sx in SIX_X:
             slot(d, sx - 1, SLOT_Y - 1)
-        plus(d, 47, SLOT_Y + 8)
-        arrow_right(d, 59, SLOT_Y + 8)
-        plus(d, 125, SLOT_Y + 8)
-        arrow_right(d, 137, SLOT_Y + 8)
+        # 六槽两组的间隙只有 4px，放不下标记（画上去会盖住中间那格真槽位），不画
     elif screen == "select":
         for row in range(2):
             for col in range(5):
