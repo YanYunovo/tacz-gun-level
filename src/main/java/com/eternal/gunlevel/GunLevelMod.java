@@ -227,6 +227,11 @@ public class GunLevelMod implements ModInitializer {
 			com.eternal.gunlevel.effect.HuntState.tick(server);
 			com.eternal.gunlevel.effect.RhythmState.tick(server);
 			com.eternal.gunlevel.effect.NimbleState.tick(server);
+			com.eternal.gunlevel.effect.SpreeState.tick(server);
+			com.eternal.gunlevel.effect.OpeningState.tick(server);
+			com.eternal.gunlevel.effect.StillnessState.tick(server);
+			com.eternal.gunlevel.effect.OathState.tick(server);
+			com.eternal.gunlevel.effect.HardenedState.tick(server);
 		});
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			com.eternal.gunlevel.effect.CombatState.clear();
@@ -240,6 +245,10 @@ public class GunLevelMod implements ModInitializer {
 			com.eternal.gunlevel.effect.HuntState.clear();
 			com.eternal.gunlevel.effect.RhythmState.clear();
 			com.eternal.gunlevel.effect.NimbleState.clear();
+			com.eternal.gunlevel.effect.SpreeState.clear();
+			com.eternal.gunlevel.effect.OpeningState.clear();
+			com.eternal.gunlevel.effect.StillnessState.clear();
+			com.eternal.gunlevel.effect.HardenedState.clear();
 			com.eternal.gunlevel.entity.RockConstructEntity.clear();
 		});
 		LOGGER.info("[TACZ-元素升级] 已加载，等级上限 LV{}，撕裂弹 LV{} 起，元素改造需装元素核芯",

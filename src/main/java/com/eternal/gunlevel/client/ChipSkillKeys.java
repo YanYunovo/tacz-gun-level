@@ -53,6 +53,11 @@ public final class ChipSkillKeys {
 				GunLevelMod.id(com.eternal.gunlevel.effect.NimbleState.CHANNEL_ID),
 				(client, handler, buf, sender) -> com.eternal.gunlevel.effect.NimbleState.applyClient(
 						client.player, buf.readBoolean()));
+		// 硬化护甲：护甲 +4，同一个形状
+		ClientPlayNetworking.registerGlobalReceiver(
+				GunLevelMod.id(com.eternal.gunlevel.effect.HardenedState.CHANNEL_ID),
+				(client, handler, buf, sender) -> com.eternal.gunlevel.effect.HardenedState.applyClient(
+						client.player, buf.readBoolean()));
 		return keys;
 	}
 
@@ -71,7 +76,7 @@ public final class ChipSkillKeys {
 	private void airJump(MinecraftClient client) {
 		// 按键标记每 tick 都要读走一次，否则腾空期间按的那一下会攒着、落地后又冒出来
 		boolean pressed = client.options.jumpKey.wasPressed();
-		if (!WindGuardState.passiveActive(client.player)) {
+		if (!canAirJump(client.player)) {
 			return;
 		}
 		if (client.player.isOnGround()) {
@@ -90,5 +95,15 @@ public final class ChipSkillKeys {
 		client.player.setVelocity(velocity.x, AIR_JUMP_VELOCITY, velocity.z);
 		client.player.velocityModified = true;
 		client.player.fallDistance = 0.0F;
+	}
+
+	/** 二段跳的两颗芯片：灵风之祝（风元素枪）或紫芯片·风灵祝福（任意枪，只看主手） */
+	private static boolean canAirJump(net.minecraft.entity.LivingEntity entity) {
+		if (WindGuardState.passiveActive(entity)) {
+			return true;
+		}
+		return entity instanceof net.minecraft.entity.player.PlayerEntity player
+				&& com.eternal.gunlevel.item.GunChipData.holdsChip(player.getMainHandStack(),
+						com.eternal.gunlevel.effect.Chip.WIND_GRACE);
 	}
 }

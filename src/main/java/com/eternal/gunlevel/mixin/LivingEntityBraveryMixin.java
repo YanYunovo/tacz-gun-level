@@ -19,6 +19,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
  *
  * <p>只认主手：这颗芯片的收益（+20% 伤害）本来就只属于扣它的那把枪，
  * 换枪就该连代价一起换掉，不然会出现「拿别的枪打人却替这把枪挨罚」。
+ * 紫芯片·不破誓约的 15% 减免也挂在这里（同一个注入点做减法，两颗同装时乘法叠加）。
  */
 @Mixin(LivingEntity.class)
 public class LivingEntityBraveryMixin {
@@ -30,9 +31,12 @@ public class LivingEntityBraveryMixin {
 			return amount;
 		}
 		ItemStack gun = player.getMainHandStack();
-		if (!GunChipData.holdsChip(gun, Chip.FEARLESS)) {
-			return amount;
+		if (GunChipData.holdsChip(gun, Chip.FEARLESS)) {
+			amount *= 1.0F + (float) GunLevelMod.CONFIG.chipPurpleFearlessDamageTaken;
 		}
-		return amount * (1.0F + (float) GunLevelMod.CONFIG.chipPurpleFearlessDamageTaken);
+		if (GunChipData.holdsChip(gun, Chip.STEADFAST_OATH)) {
+			amount *= 1.0F - (float) GunLevelMod.CONFIG.chipPurpleOathReduction;
+		}
+		return amount;
 	}
 }

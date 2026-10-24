@@ -55,4 +55,19 @@ public final class TaczCompat {
 	private static boolean matches(ItemStack stack, Identifier gunId) {
 		return isGun(stack) && gunId.equals(gunIdOf(stack));
 	}
+
+	/**
+	 * 这把枪「这一匣装满是多少发」的唯一真值（带配件修正，也含我们挂在同一条链上的
+	 * 迅雷减容/弹匣扩容；极光翻倍在换弹局部变量上，不在这）。拿不到枪数据时返回 0。
+	 */
+	public static int magazineCapacity(ItemStack gun) {
+		IGun iGun = IGun.getIGunOrNull(gun);
+		if (iGun == null) {
+			return 0;
+		}
+		return com.tacz.guns.api.TimelessAPI.getCommonGunIndex(iGun.getGunId(gun))
+				.map(index -> com.tacz.guns.util.AttachmentDataUtils
+						.getAmmoCountWithAttachment(gun, index.getGunData()))
+				.orElse(0);
+	}
 }
