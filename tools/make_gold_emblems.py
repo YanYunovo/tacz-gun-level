@@ -212,27 +212,27 @@ def emblems():
 
 
 def screen_mask():
-    """真屏幕区的软蒙版：从屏幕中心泛洪抓「非金色」连通区（暗屏+亮芯都在内），
-    闭运算填洞、收 1px 防咬到金属斜面，再高斯羽化 —— 徽章和压暗都只发生在屏幕里，
-    斜视角的斜面高光一根毫毛都不动。"""
+    """真屏幕区的软蒙版。两步：
+    ① 从屏幕内最暗的种子泛洪抓「非金色暗区」——亮芯（黄白）进不了这一步；
+    ② 孔洞填充：从图像边界泛洪走「非蒙版」像素，走不到的地方（= 被暗屏包住的亮芯、
+      黄色指示灯）全部并入蒙版 —— 屏幕内部一个像素都不能漏，不然原亮芯会原样露出来。
+    最后收 2px 防咬金属斜面、羽化 1px。"""
     from collections import deque
     arr = np.array(BASE)
     H, W = arr.shape[:2]
     r, g, b = arr[..., 0].astype(int), arr[..., 1].astype(int), arr[..., 2].astype(int)
-    goldness = r - b                      # 金壳 R≫B，屏幕/亮芯都不满足
+    goldness = r - b                      # 金壳 R≫B，暗屏不满足
     alpha = arr[..., 3]
     ok = (goldness < 60) & (alpha > 120)
-    # 种子不能赌单个像素（亮芯上有黄色指示灯）：取中央框里最暗且合格的像素们一起当种子
     box = np.zeros((H, W), bool)
     box[44:80, 40:90] = True
     lum = (r + g + b) / 3.0
     cand = ok & box & (lum < 70)
     if not cand.any():
         cand = ok & box
-    seeds = np.argwhere(cand)
     seen = np.zeros((H, W), bool)
-    q = deque(map(tuple, seeds))
-    for s in seeds:
+    q = deque(map(tuple, np.argwhere(cand)))
+    for s in np.argwhere(cand):
         seen[tuple(s)] = True
     while q:
         y, x = q.popleft()
@@ -241,10 +241,20 @@ def screen_mask():
             if 0 <= ny < H and 0 <= nx < W and not seen[ny, nx] and ok[ny, nx]:
                 seen[ny, nx] = True
                 q.append((ny, nx))
-    m = seen
-    for _ in range(2):                    # 膨胀×2 再腐蚀×2（闭运算）：吞掉蒙版内部的洞
-        m = _dilate(m)
-    for _ in range(3):
+    # 孔洞填充：从边界走非蒙版，走不到的 = 蒙版内部被包住的口袋（亮芯/黄灯）
+    outside = np.zeros((H, W), bool)
+    q = deque([(0, 0)])
+    outside[0, 0] = True
+    while q:
+        y, x = q.popleft()
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            ny, nx = y + dy, x + dx
+            if 0 <= ny < H and 0 <= nx < W and not outside[ny, nx] and not seen[ny, nx]:
+                outside[ny, nx] = True
+                q.append((ny, nx))
+    m = ~outside
+    m &= alpha > 120
+    for _ in range(2):                    # 收 2px：别咬到金属斜面
         m = _erode(m)
     mask = Image.fromarray((m * 255).astype(np.uint8), "L")
     return mask.filter(ImageFilter.GaussianBlur(1.0))
@@ -260,19 +270,24 @@ def _erode(m):
 
 def compose(name, grid, mask):
     """把徽章「烙」进屏幕而不是「贴」上去：
-    ① 屏幕底 = 原像素压暗 65%（保留原渲染的斜面高光与渐变，只变得更深）；
-    ② 徽章像素 = 徽章颜色 × 原像素的归一化亮度 —— 渲染哪里亮徽章哪里亮，
-       光照方向自动继承，不可能再像一张盖上去的图；
-    ③ 徽章外缘做一圈加法辉光（屏幕发光的感觉），全部限制在软蒙版内。"""
+    ① 屏幕底：原像素亮度先钳到 64（原亮芯那条近白的条纹被压平、彻底消失），
+       只留斜面与屏幕本体的渐变，再压暗 + 微蓝；
+    ② 徽章像素 = 徽章颜色 × 钳制后亮度的归一化 —— 光照继承的是斜面渐变而不是旧亮芯，
+       不会再把那条条纹透过徽章显出来；
+    ③ 徽章外缘加法辉光（屏幕发光感），全部限制在软蒙版内。"""
     im = BASE.copy()
     orig = np.array(im).astype(np.float32)
     marr = np.array(mask).astype(np.float32) / 255.0
+    LUM_CAP = 64.0
 
-    # ① 屏幕底：压暗原像素（不替换颜色，暗部微微偏蓝）
-    dark = orig[..., :3] * 0.35 + np.array([4, 8, 16], np.float32)
+    # ① 屏幕底：亮度钳制（杀亮芯条纹）→ 压暗 → 微蓝
+    lum = orig[..., :3].mean(axis=2)
+    compress = np.clip(lum, 0, LUM_CAP) / np.maximum(lum, 1.0)
+    dark = orig[..., :3] * compress[..., None] * 0.8 + np.array([6, 10, 20], np.float32)
     out_rgb = orig[..., :3] * (1 - marr[..., None]) + dark * marr[..., None]
+    clamped_lum = np.clip(lum, 0, LUM_CAP)
 
-    # ② 徽章：19x13 → 2 倍 → 38x26，边缘轻柔化 0.4px（去掉贴纸感，保留像素味）
+    # ② 徽章：19x13 → 2 倍 → 38x26，边缘轻柔化 0.4px（去贴纸感，保留像素味）
     emb = grid.image()
     big = emb.resize((Grid.W * 2, Grid.H * 2), Image.NEAREST).filter(
         ImageFilter.GaussianBlur(0.4))
@@ -281,20 +296,16 @@ def compose(name, grid, mask):
     # 徽章 38x26 居中于屏幕（x0=47..84, y0=49..74）
     x0, y0 = CX - Grid.W, CY - Grid.H
     h, w = earr.shape[:2]
-    region = orig[y0:y0 + h, x0:x0 + w, :3]
-    # 原像素亮度归一化（用屏幕区 95 分位做满亮，斜面高光处徽章会更亮 —— 正是想要的方向光）
-    lum = region.mean(axis=2)
-    p95 = max(40.0, float(np.percentile(orig[..., :3].mean(axis=2)[marr > 0.5], 95)))
-    shade = 0.40 + 0.85 * np.clip(lum / p95, 0, 1.3)
+    shade = 0.60 + 0.55 * (clamped_lum[y0:y0 + h, x0:x0 + w] / LUM_CAP)
     colored = earr[..., :3] * shade[..., None]
     patch = out_rgb[y0:y0 + h, x0:x0 + w]
     ea = (ealpha * marr[y0:y0 + h, x0:x0 + w])[..., None]
     out_rgb[y0:y0 + h, x0:x0 + w] = patch * (1 - ea) + np.clip(colored, 0, 255) * ea
 
-    # ③ 加法辉光：徽章形状膨胀+模糊后按 35% 屏幕混合叠进去（只在蒙版内）
+    # ③ 加法辉光：徽章形状膨胀+模糊后按 30% 屏幕混合叠进去（只在蒙版内）
     glow_a = emb.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(1.6))
     glow_a = glow_a.resize((w, h), Image.NEAREST)
-    ga = (np.array(glow_a)[..., 3].astype(np.float32) / 255.0) * 0.35
+    ga = (np.array(glow_a)[..., 3].astype(np.float32) / 255.0) * 0.30
     ga *= marr[y0:y0 + h, x0:x0 + w]
     tint = np.array(GLOW, np.float32)
     out_rgb[y0:y0 + h, x0:x0 + w] = 255 - (
