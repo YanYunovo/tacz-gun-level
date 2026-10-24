@@ -36,18 +36,15 @@ MARGIN_RATIO = 0.02
 
 
 def chip_models():
-    """芯片模型：物品 id 由常量名小写拼出来。蓝/紫共用品级贴图；
-    金芯片 2026-10-24 起逐颗引自己的专属贴图（tactical_chip_<名>.png，
-    由 make_gold_emblems.py 从品级底图合成：身体不动，只换中央屏幕的徽章），
-    模型引的贴图名恰好等于物品 id 本身。"""
+    """芯片模型：物品 id 由常量名小写拼出来，贴图跟着它自己的品级走。
+    （2026-10-24 曾给金芯片逐颗上过专属徽章贴图，实测效果不佳已回退 —— 用户后续会自己画，
+    合成管线保留在 tools/make_gold_emblems.py，届时把 chip_models 改回逐颗指向即可。）"""
     src = open(os.path.join(JAVA, "Chip.java"), encoding="utf-8").read()
     body = src[src.index("public enum Chip"):]
     body = body[:body.index("public String displayName")]
-    out = {}
-    for name, tier in re.findall(r"^\t([A-Z][A-Z0-9_]+)\(ChipTier\.(\w+)\)[,;]$", body, re.M):
-        item_id = "tactical_chip_" + name.lower()
-        out[item_id] = item_id if tier == "GOLD" else TIER_TEXTURE[tier]
-    return out
+    # 连品级一起读出来：每个品级一张贴图，模型得知道自己该引哪张
+    return {("tactical_chip_" + name.lower()): TIER_TEXTURE[tier]
+            for name, tier in re.findall(r"^\t([A-Z][A-Z0-9_]+)\(ChipTier\.(\w+)\)[,;]$", body, re.M)}
 
 
 def economy_models():
