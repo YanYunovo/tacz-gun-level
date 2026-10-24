@@ -1,7 +1,9 @@
 package com.eternal.gunlevel.mixin;
 
 import com.eternal.gunlevel.GunLevelMod;
+import com.eternal.gunlevel.effect.Chip;
 import com.eternal.gunlevel.effect.ThunderVoiceState;
+import com.eternal.gunlevel.item.GunChipData;
 import com.eternal.gunlevel.item.GunRoarData;
 import com.tacz.guns.resource.pojo.data.gun.GunData;
 import net.minecraft.item.ItemStack;
@@ -32,6 +34,10 @@ public abstract class AttachmentDataUtilsMixin {
 			return;
 		}
 		double scale = ThunderVoiceState.capacityScale(gun);
+		// 蓝·弹匣扩容：定值一档，与迅雷的减容量在同一条链上连乘（极光翻倍在换弹局部变量上，不在这）
+		if (GunChipData.get(gun).contains(Chip.MAG_SIZE_MOD)) {
+			scale *= 1.0 + GunLevelMod.CONFIG.chipBlueMagSize;
+		}
 		if (scale == 1.0) {
 			return;
 		}

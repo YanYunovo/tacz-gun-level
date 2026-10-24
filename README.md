@@ -66,7 +66,7 @@
 | 狩猎时刻 | 命中会**标记**敌人（之后打别的敌人不会把标记转移过去），每次打中被标记的敌人记录该次伤害的 10% 并计一次命中；标记期间目标血量跌破记录值就**立刻把记录值当固定伤害结算掉**。命中次数到 15 给 10% 伤害 / 10% 暴击 / 10% 移速（三档都跟着标记走）；到 30 开 3 秒「不消耗弹药 + 射速 +16%」，窗口走完再结算记录伤害并收尾 |
 | 烈焰咆哮 | **第三颗带主动技能的芯片**：移动速度 −40%（切走武器后这个减速还要再拖 3 秒，不能靠换枪甩掉代价）；获得 4% × 永恒改装等级的**头部**伤害加成，且造成伤害时若没打中头，有 10% 概率**视为命中头部**（这一发的暴击率每 1% 给该概率 +0.5%，最多靠这种方式 +40%）；装备火元素核芯时获得主动技能**咆哮一击** —— 立刻进行一次换弹，但这一匣只装填 1 发（匣里原有的子弹退回后备弹匣），5 秒内打出这一发则基础伤害改为原本的 400%（火箭筒的爆炸段同步放大），用掉之后要靠这把枪再击杀 3 次或命中头部 5 次才刷新 |
 
-五颗**蓝芯片**（同一套槽位、同一张装配台，蓝金可以混装；差别只在品级、贴图、稀有度和获取链，
+十二颗**蓝芯片**（同一套槽位、同一张装配台，蓝金可以混装；差别只在品级、贴图、稀有度和获取链，
 以及数值是**定值**、不乘永恒改装等级）：
 
 | 芯片 | 效果 |
@@ -76,6 +76,20 @@
 | 伤害改造 | 提升 5% 伤害加成 |
 | 弱点改造 | 提升 10% 头部伤害加成 |
 | 爆伤改造 | 暴击伤害提升 10% |
+| 换弹改造 | 换弹时间缩短 10% |
+| 弹匣扩容 | 弹匣容量提升 10%（与极光翻倍、迅雷减容量同一条链连乘，四舍五入取整） |
+| 散布改造 | 散布降低 10% |
+| 弹速改造 | 弹速提升 10% |
+| 穿甲改造 | 无视 5% 护甲（与武器自带穿甲、破甲强攻的加值相加，封顶 100%） |
+| 爆炸改造 | 爆炸伤害提升 10%（只管榴弹/火箭的爆炸段） |
+| 穿透改造 | 追加 1 段穿透（与 LV5 永恒贯穿同字段相加） |
+
+蓝芯片 2026-10-24 从五颗扩到十二颗（用户定的七颗：换弹/扩容/散布/弹速 + 穿甲 5%/爆炸/穿透），
+挂点全部复用已有乘区：换弹与散布走 `GunReloadTimeMixin`/`GunDataMixin` 的窗口读取
+（换弹窗口从这天起带上射手，`LivingEntityReloadMixin#gunlevel$beginWindow`），
+扩容挂在 `AttachmentDataUtils` 容量链上，弹速在 `BulletDataMixin#getSpeed`（窗口内）与
+子弹构造器（窗口外）互斥补乘，穿甲/爆炸/穿透分别复用破甲强攻的护甲拆分注入点、
+`gunlevel$scaleExplosion` 与 LV5 永恒贯穿的 pierce 字段。
 
 六颗**紫芯片**（档次排在金下面、蓝上面：比金常见，数值仍是定值、不乘等级，稀有度走「少见」那档）：
 
@@ -371,7 +385,7 @@ sks +16.7%、ai_awp/m95 +10.5%、霰弹与火箭 ≈0（`python tools/_aurora.py
 
 品级由 `ChipTier` 一个枚举管三件事：用哪张贴图、归哪个奖池、物品稀有度是什么颜色。
 金蓝**完全分池**（随机包与自选包都只在本品级里抽/挑），槽位则共用 —— 一把枪完全可以一金一蓝混装。
-目前十三颗金芯片 + 五颗蓝芯片 + 六颗紫芯片；档次是用户定的 **蓝 < 紫 < 金**（稀有度分别是
+目前十三颗金芯片 + 十二颗蓝芯片 + 六颗紫芯片；档次是用户定的 **蓝 < 紫 < 金**（稀有度分别是
 常见 / 少见 / 稀有）。再加一档只需在 `ChipTier` 里加一项，奖池、贴图、配方、创造页都按品级自动分叉
 （`Chip` 的构造参数强制写明品级，不会静默归错池）。
 
@@ -494,7 +508,9 @@ LV5 永恒贯穿：额外 2 段穿透、弹道变曳光弹、武器面板暴击�
 `chipHuntRecordRatio` / `chipHuntSwapRatio` / `chipHuntTimeoutSeconds` /
 `chipHuntBonusStacks` / `chipHuntBonusDamage` / `chipHuntBonusCrit` / `chipHuntBonusSpeed` /
 `chipHuntBurstStacks` / `chipHuntBurstSeconds` / `chipHuntBurstFireRate` /
-`chipBlueFireRate` / `chipBlueCrit` / `chipBlueDamage` / `chipBlueHeadDamage` / `chipBlueCritDamage`（五颗蓝芯片的定值，不乘等级）/
+`chipBlueFireRate` / `chipBlueCrit` / `chipBlueDamage` / `chipBlueHeadDamage` / `chipBlueCritDamage` /
+`chipBlueReload` / `chipBlueMagSize` / `chipBlueSpread` / `chipBlueBulletSpeed` /
+`chipBlueArmorPierce` / `chipBlueExplosion` / `chipBluePierce`（十二颗蓝芯片的定值，不乘等级）/
 `chipPurpleCloseRange` / `chipPurpleCloseDamage` / `chipPurpleCloseCritDamage` /
 `chipPurpleFocusHealthRatio` / `chipPurpleFocusDamage` /
 `chipPurpleRhythmPerHit` / `chipPurpleRhythmCap` / `chipPurpleRhythmResetSeconds` /
