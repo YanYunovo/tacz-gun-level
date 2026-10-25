@@ -15,9 +15,11 @@ import java.util.UUID;
  */
 public class CrystallizationEffect extends StatusEffect {
 	/**
-	 * 这个 buff 实际往 absorptionAmount 里塞了多少点。升层时原版传给出的两个钩子的等级是同一个新等级，
-	 * 按等级加减会算成「-新 +新 = 0」，心数永远停在第一次那档、到期还按最高档多扣别人的吸收心，
-	 * 所以只能自己记账，扣的时候扣记下的数。
+	 * 这个 buff 实际往 absorptionAmount 里塞了多少点（按次数累计的目标值）。
+	 *
+	 * <p>升层时原版**只补调 onApplied**（不会先 onRemoved），所以 onApplied 里只能补「新目标 − 已给」的差额：
+	 * 每次都按新档次整份加的话，每颗金心的实际进账会变成 2→4→6→8 越叠越多（2026-10-25 实测反馈：
+	 * 「每次结晶都加了更多的金心」）。到期/被移除时按这个记录整份扣回。
 	 */
 	private static final Map<UUID, Float> GRANTED = new HashMap<>();
 
@@ -32,9 +34,14 @@ public class CrystallizationEffect extends StatusEffect {
 
 	@Override
 	public void onApplied(LivingEntity entity, AttributeContainer attributes, int amplifier) {
-		float hearts = heartsOf(amplifier);
-		GRANTED.put(entity.getUuid(), hearts);
-		entity.setAbsorptionAmount(entity.getAbsorptionAmount() + hearts);
+		// 每次结晶反应的进账恒定（crystallizeHeartsPerLevel 颗心）：升层只补差额
+		float target = heartsOf(amplifier);
+		float already = GRANTED.getOrDefault(entity.getUuid(), 0.0F);
+		float delta = target - already;
+		if (delta > 0.0F) {
+			entity.setAbsorptionAmount(entity.getAbsorptionAmount() + delta);
+			GRANTED.put(entity.getUuid(), target);
+		}
 		super.onApplied(entity, attributes, amplifier);
 	}
 

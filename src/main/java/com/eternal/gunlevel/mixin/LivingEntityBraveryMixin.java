@@ -1,5 +1,6 @@
 package com.eternal.gunlevel.mixin;
 
+import com.eternal.gunlevel.GunLevelData;
 import com.eternal.gunlevel.GunLevelMod;
 import com.eternal.gunlevel.effect.Chip;
 import com.eternal.gunlevel.effect.MedalState;
@@ -21,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
  * <p>只认主手：这颗芯片的收益（+20% 伤害）本来就只属于扣它的那把枪，
  * 换枪就该连代价一起换掉，不然会出现「拿别的枪打人却替这把枪挨罚」。
  * 紫芯片·不破誓约的 15% 减免也挂在这里（同一个注入点做减法，两颗同装时乘法叠加）。
- * 磐岩壁垒**不再**在这里做受伤减免（2026-10-25 用户口径：那颗芯片只该加护盾上限）。
+ * 金芯片·磐岩壁垒的「有护盾吸收时减免」同样挂这儿（它只管减伤，上限那档在 CombatState）。
  */
 @Mixin(LivingEntity.class)
 public class LivingEntityBraveryMixin {
@@ -38,6 +39,11 @@ public class LivingEntityBraveryMixin {
 		}
 		if (GunChipData.holdsChip(gun, Chip.STEADFAST_OATH)) {
 			amount *= 1.0F - (float) GunLevelMod.CONFIG.chipPurpleOathReduction;
+		}
+		// 磐岩壁垒：有护盾吸收时受伤减免（有吸收=岩系玩法的进行时）
+		if (GunChipData.holdsChip(gun, Chip.ROCK_WARD) && player.getAbsorptionAmount() > 0) {
+			int level = GunLevelData.getLevel(gun);
+			amount *= 1.0F - (float) (GunLevelMod.CONFIG.chipRockDamageReduction * level);
 		}
 		// 荣誉勋章：自己受到伤害立刻整条清零（用户口径）
 		MedalState.onPlayerDamaged(player);

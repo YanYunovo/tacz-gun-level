@@ -329,11 +329,13 @@ public class TacticalChipItem extends Item {
 		} else if (chip == Chip.ROCK_WARD) {
 			tooltip.add(Text.translatable("item.tacz_gun_level.chip.rock_ward.1",
 					number(c.chipRockShieldCapPerLevel)));
-			tooltip.add(Text.translatable("item.tacz_gun_level.chip.rock_ward.2"));
-			tooltip.add(Text.translatable("item.tacz_gun_level.chip.rock_ward.3",
+			tooltip.add(Text.translatable("item.tacz_gun_level.chip.rock_ward.2",
+					percent(c.chipRockDamageReduction)));
+			tooltip.add(Text.translatable("item.tacz_gun_level.chip.rock_ward.3"));
+			tooltip.add(Text.translatable("item.tacz_gun_level.chip.rock_ward.4",
 					number(c.chipRockActiveShieldPerLevel), number(c.chipRockActiveCooldownSeconds)));
-			tooltip.add(Text.translatable("item.tacz_gun_level.chip.rock_ward.4"));
 			tooltip.add(Text.translatable("item.tacz_gun_level.chip.rock_ward.5"));
+			tooltip.add(Text.translatable("item.tacz_gun_level.chip.rock_ward.6"));
 		} else if (chip == Chip.REAP) {
 			tooltip.add(Text.translatable("item.tacz_gun_level.chip.reap",
 					percent(c.chipReapHealthRatio), percent(c.chipReapDamagePerLevel)));
