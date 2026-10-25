@@ -45,6 +45,7 @@ public final class ChipHud implements HudRenderCallback {
 			Text line = switch (kinds[i]) {
 				case ChipHints.AURORA_READY -> Text.translatable("msg.tacz_gun_level.aurora.ready");
 				case ChipHints.SKILL_READY -> Text.translatable(CHIPS[i].skillReadyKey());
+				case ChipHints.SKILL_LOCKED -> Text.translatable("msg.tacz_gun_level.skill.locked");
 				default -> Text.translatable("msg.tacz_gun_level.chip.trigger",
 						Text.translatable(CHIPS[i].nameKey()));
 			};
