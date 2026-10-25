@@ -231,6 +231,7 @@ public class GunLevelMod implements ModInitializer {
 			com.eternal.gunlevel.effect.HuntState.tick(server);
 			com.eternal.gunlevel.effect.RhythmState.tick(server);
 			com.eternal.gunlevel.effect.NimbleState.tick(server);
+			com.eternal.gunlevel.effect.SkillLock.tick(server);
 			com.eternal.gunlevel.effect.SpreeState.tick(server);
 			com.eternal.gunlevel.effect.OpeningState.tick(server);
 			com.eternal.gunlevel.effect.StillnessState.tick(server);
@@ -252,6 +253,7 @@ public class GunLevelMod implements ModInitializer {
 			com.eternal.gunlevel.effect.HuntState.clear();
 			com.eternal.gunlevel.effect.RhythmState.clear();
 			com.eternal.gunlevel.effect.NimbleState.clear();
+			com.eternal.gunlevel.effect.SkillLock.clear();
 			com.eternal.gunlevel.effect.SpreeState.clear();
 			com.eternal.gunlevel.effect.OpeningState.clear();
 			com.eternal.gunlevel.effect.StillnessState.clear();
