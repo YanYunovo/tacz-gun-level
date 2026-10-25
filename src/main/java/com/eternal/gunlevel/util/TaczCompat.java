@@ -70,4 +70,15 @@ public final class TaczCompat {
 						.getAmmoCountWithAttachment(gun, index.getGunData()))
 				.orElse(0);
 	}
+
+	/** 这把枪的逻辑弹型 id（ammoId 在 NBT 上，不是物品 id；拿不到返回 null） */
+	public static Identifier ammoIdOf(ItemStack gun) {
+		IGun iGun = IGun.getIGunOrNull(gun);
+		if (iGun == null) {
+			return null;
+		}
+		return com.tacz.guns.api.TimelessAPI.getCommonGunIndex(iGun.getGunId(gun))
+				.map(index -> index.getGunData().getAmmoId())
+				.orElse(null);
+	}
 }

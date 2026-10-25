@@ -6,6 +6,7 @@ import com.eternal.gunlevel.block.UpgradeTableBlock;
 import com.eternal.gunlevel.effect.AuroraEffect;
 import com.eternal.gunlevel.effect.Chip;
 import com.eternal.gunlevel.effect.ChipTier;
+import com.eternal.gunlevel.effect.ChillEffect;
 import com.eternal.gunlevel.effect.CrystallizationEffect;
 import com.eternal.gunlevel.effect.Element;
 import com.eternal.gunlevel.effect.QuickeningEffect;
@@ -120,6 +121,8 @@ public class GunLevelMod implements ModInitializer {
 	public static final StatusEffect CRYSTALLIZATION = new CrystallizationEffect();
 	/** 极光弹匣（战术芯片·极光追击）buff：只给客户端预测射速用的影子，真理在枪 NBT 的极光匣标记上 */
 	public static final StatusEffect AURORA = new AuroraEffect();
+	/** 凝寒（战术芯片·凛冬之啸）debuff：独立的状态效果，与原版缓慢互不相干、可以叠加 */
+	public static final StatusEffect CHILL = new ChillEffect();
 
 	/**
 	 * 岩元素造物（战术芯片·凝晶召唤）：泥土皮肤的僵尸，用原版的僵尸模型与骨架，
@@ -170,6 +173,7 @@ public class GunLevelMod implements ModInitializer {
 		Registry.register(Registries.STATUS_EFFECT, id("quickening"), QUICKENING);
 		Registry.register(Registries.STATUS_EFFECT, id("crystallization"), CRYSTALLIZATION);
 		Registry.register(Registries.STATUS_EFFECT, id("aurora"), AURORA);
+		Registry.register(Registries.STATUS_EFFECT, id("chill"), CHILL);
 		Registry.register(Registries.ENTITY_TYPE, id("rock_construct"), ROCK_CONSTRUCT);
 		// 1.20.1 的属性表不在 EntityType 上，得单独挂一张（造物按僵尸那套走）
 		FabricDefaultAttributeRegistry.register(ROCK_CONSTRUCT, ZombieEntity.createZombieAttributes());
@@ -232,6 +236,9 @@ public class GunLevelMod implements ModInitializer {
 			com.eternal.gunlevel.effect.StillnessState.tick(server);
 			com.eternal.gunlevel.effect.OathState.tick(server);
 			com.eternal.gunlevel.effect.HardenedState.tick(server);
+			com.eternal.gunlevel.effect.MedalState.tick(server);
+			com.eternal.gunlevel.effect.TacticalReloadState.tick(server);
+			com.eternal.gunlevel.effect.ElementSkillState.tick(server);
 		});
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			com.eternal.gunlevel.effect.CombatState.clear();
@@ -249,6 +256,9 @@ public class GunLevelMod implements ModInitializer {
 			com.eternal.gunlevel.effect.OpeningState.clear();
 			com.eternal.gunlevel.effect.StillnessState.clear();
 			com.eternal.gunlevel.effect.HardenedState.clear();
+			com.eternal.gunlevel.effect.MedalState.clear();
+			com.eternal.gunlevel.effect.TacticalReloadState.clear();
+			com.eternal.gunlevel.effect.ElementSkillState.clear();
 			com.eternal.gunlevel.entity.RockConstructEntity.clear();
 		});
 		LOGGER.info("[TACZ-元素升级] 已加载，等级上限 LV{}，撕裂弹 LV{} 起，元素改造需装元素核芯",
