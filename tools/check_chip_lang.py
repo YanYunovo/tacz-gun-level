@@ -10,17 +10,18 @@
 """
 import json
 import os
+import pathlib
 import re
 import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-JAVA = os.path.join(ROOT, "src", "main", "java", "com", "eternal", "gunlevel")
-LANG = os.path.join(ROOT, "src", "main", "resources", "assets", "tacz_gun_level", "lang")
+ROOT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+JAVA = ROOT / "src/main/java/com/eternal/gunlevel"
+LANG = ROOT / "src/main/resources/assets/tacz_gun_level/lang"
 MAX_WIDTH = 255
 
 
 def config_defaults():
-    text = open(os.path.join(JAVA, "LevelConfig.java"), encoding="utf-8").read()
+    text = (JAVA / "LevelConfig.java").read_text(encoding="utf-8")
     out = {}
     for m in re.finditer(r"public\s+(?:double|int|float|boolean)\s+(\w+)\s*=\s*([^;]+);", text):
         try:
@@ -71,9 +72,9 @@ def split_args(blob):
 
 def tooltip_calls():
     """TacticalChipItem 里每个 translatable 的 key 与实参（按配置默认值算出实际文案）"""
-    java = open(os.path.join(JAVA, "item", "TacticalChipItem.java"), encoding="utf-8").read()
+    java = (JAVA / "item/TacticalChipItem.java").read_text(encoding="utf-8")
     calls = []
-    for m in re.finditer(r"Text\.translatable\(", java):
+    for m in re.finditer(r"\.translatable\(", java):
         i, depth = m.end(), 1
         while depth:
             depth += java[i] == "("

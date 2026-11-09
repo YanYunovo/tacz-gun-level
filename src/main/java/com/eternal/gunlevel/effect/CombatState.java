@@ -4,6 +4,9 @@ import com.eternal.gunlevel.GunLevelMod;
 import com.eternal.gunlevel.LevelConfig;
 import com.eternal.gunlevel.entity.RockConstructEntity;
 import com.eternal.gunlevel.util.ChipHints;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.MovementType;
@@ -44,6 +47,7 @@ public final class CombatState {
 			UUID.nameUUIDFromBytes("tacz_gun_level:superconduct_pierce".getBytes(StandardCharsets.UTF_8));
 	/** 持续伤害结算间隔（tick），10 = 每秒两次 */
 	private static final int DOT_INTERVAL = 10;
+	public static final String FREEZE_SYNC_CHANNEL_ID = "freeze_sync";
 	/** 岩的粒子：琥珀色尘埃（1.20.1 没有沙/石系粒子，用彩色 dust 最接近） */
 	private static final ParticleEffect ROCK_DUST =
 			new DustParticleEffect(new org.joml.Vector3f(0.92F, 0.76F, 0.28F), 1.2F);
@@ -73,6 +77,7 @@ public final class CombatState {
 		long freezeUntil;
 		double freezePenalty;
 		long freezeReadyAt;
+		long nextFreezeSyncAt;
 		boolean slowed;
 		/** 燃烧：剩余跳数 + 下一次结算时间 + 间隔，跳数用完自然结束 */
 		int burnHitsLeft;
@@ -279,6 +284,8 @@ public final class CombatState {
 						GunLevelMod.CONFIG.freezeSeconds - c.freezePenalty);
 				c.freezeUntil = Math.max(c.freezeUntil, deadline(world, seconds));
 				c.freezeReadyAt = c.freezeUntil + ticks(GunLevelMod.CONFIG.freezeResetSeconds);
+				syncFreeze(victim, c.freezeUntil);
+				c.nextFreezeSyncAt = world.getTime() + 5;
 				spawnParticles(world, victim, ParticleTypes.SNOWFLAKE, 20);
 			}
 			case BLOOM -> {
@@ -487,6 +494,21 @@ public final class CombatState {
 		return c != null && target.getWorld().getTime() < c.freezeUntil;
 	}
 
+	private static void syncFreeze(LivingEntity target, long until) {
+		if (!(target.getWorld() instanceof ServerWorld)) {
+			return;
+		}
+		for (ServerPlayerEntity player : PlayerLookup.tracking(target)) {
+			if (!ServerPlayNetworking.canSend(player, GunLevelMod.id(FREEZE_SYNC_CHANNEL_ID))) {
+				continue;
+			}
+			net.minecraft.network.PacketByteBuf buf = PacketByteBufs.create();
+			buf.writeUuid(target.getUuid());
+			buf.writeVarLong(until);
+			ServerPlayNetworking.send(player, GunLevelMod.id(FREEZE_SYNC_CHANNEL_ID), buf);
+		}
+	}
+
 	public static Element attachedElement(Entity target) {
 		Combat c = COMBAT.get(target.getUuid());
 		return c == null ? Element.NONE : c.attach;
@@ -501,9 +523,15 @@ public final class CombatState {
 	 */
 	private static void applyDirectDamage(World world, LivingEntity target, Strike strike,
 			float amount, boolean allowCrit) {
+		applyDirectDamage(world, target, strike, amount, allowCrit, true);
+	}
+
+	private static void applyDirectDamage(World world, LivingEntity target, Strike strike,
+			float amount, boolean allowCrit, boolean knockback) {
 		if (world.isClient() || amount <= 0) {
 			return;
 		}
+		Vec3d velocityBefore = knockback ? null : target.getVelocity();
 		LivingEntity attacker = strike.attacker();
 		boolean attributed = attacker != null && !attacker.isRemoved();
 		if (allowCrit && attributed && world.getRandom().nextFloat() < strike.critChance()) {
@@ -511,6 +539,10 @@ public final class CombatState {
 			spawnParticles(world, target, ParticleTypes.ENCHANTED_HIT, 6);
 		}
 		applyFixedDamage(world, target, attributed ? attacker : null, amount);
+		if (velocityBefore != null) {
+			target.setVelocity(velocityBefore);
+			target.velocityModified = true;
+		}
 	}
 
 	/**
@@ -585,10 +617,10 @@ public final class CombatState {
 			if ((bleeding || shocked) && t % DOT_INTERVAL == 0) {
 				Strike strike = new Strike(resolveShooter(world, c), c.critChance);
 				if (bleeding) {
-					// 流血不暴击
+					// 流血不暴击，也不让每跳伤害把目标推开
 					applyDirectDamage(world, victim, strike,
 							(float) (GunLevelMod.CONFIG.bleedDamagePerSecond * DOT_INTERVAL / 20.0),
-							false);
+							false, false);
 				}
 				if (shocked) {
 					// 感电每次结算都按武器面板暴击率掷骰
@@ -602,6 +634,10 @@ public final class CombatState {
 
 			if (t < c.freezeUntil) {
 				freezeInPlace(victim);
+				if (t >= c.nextFreezeSyncAt) {
+					syncFreeze(victim, c.freezeUntil);
+					c.nextFreezeSyncAt = t + 5;
+				}
 			}
 
 			// 燃烧：按自己的间隔逐跳结算，跳数用完自然结束

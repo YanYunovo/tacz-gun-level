@@ -19,7 +19,9 @@
   "client": [
     "ClientGunTooltipMixin",
     "LocalPlayerShootMixin",
-    "ScreenDrawableChildAccessor"
+    "ScreenDrawableChildAccessor",
+    "LivingEntityRendererFreezeMixin",
+    "KeyboardInputExtremeMixin"
   ],
   "injectors": {
     "defaultRequire": 1

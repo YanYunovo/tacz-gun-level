@@ -11,8 +11,10 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.PacketByteBuf;
+import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
 
 import java.util.Map;
@@ -92,6 +94,12 @@ public final class ThunderVoiceState {
 		PacketByteBuf buf = PacketByteBufs.create();
 		buf.writeDouble(GunLevelMod.CONFIG.chipThunderDashBlocks);
 		ServerPlayNetworking.send(player, DASH_CHANNEL_ID, buf);
+		if (player.getWorld() instanceof ServerWorld world) {
+			world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, player.getX(),
+					player.getBodyY(0.6), player.getZ(), 24, 0.45, 0.6, 0.45, 0.08);
+			world.spawnParticles(ParticleTypes.END_ROD, player.getX(),
+					player.getBodyY(0.6), player.getZ(), 10, 0.35, 0.5, 0.35, 0.03);
+		}
 	}
 
 	/** 补进主弹匣：允许顶破容量上限（这颗芯片的设计就是这一匣可以多出来） */

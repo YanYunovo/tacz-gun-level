@@ -2,8 +2,10 @@ package com.eternal.gunlevel.mixin;
 
 import com.eternal.gunlevel.GunLevelMod;
 import com.eternal.gunlevel.effect.Chip;
+import com.eternal.gunlevel.effect.ExtremeFireState;
 import com.eternal.gunlevel.effect.ThunderVoiceState;
 import com.eternal.gunlevel.item.GunChipData;
+import com.eternal.gunlevel.item.GunExtremeData;
 import com.eternal.gunlevel.item.GunRoarData;
 import com.tacz.guns.resource.pojo.data.gun.GunData;
 import net.minecraft.item.ItemStack;
@@ -28,9 +30,13 @@ public abstract class AttachmentDataUtilsMixin {
 		if (capacity <= 0) {
 			return;
 		}
-		// 咆哮匣直接顶成「这一匣只有一发」：它是技能造出来的特殊状态，不参与迅雷那档乘算
+		// 咆哮匣与极限火力定点都是技能造出来的特殊弹匣，不参与比例乘算；定点期间固定 1 发。
 		if (GunRoarData.isMagOn(gun)) {
 			cir.setReturnValue(Math.max(1, GunLevelMod.CONFIG.chipRoarMagAmmo));
+			return;
+		}
+		if (GunExtremeData.isOn(gun)) {
+			cir.setReturnValue(1);
 			return;
 		}
 		double scale = ThunderVoiceState.capacityScale(gun);

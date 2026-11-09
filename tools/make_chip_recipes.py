@@ -44,7 +44,7 @@ def enum_body(name, head, stop):
 def chips():
     """[(芯片物品 id, 品级)]，直接从 Chip 枚举读，与 Chip#itemId 一致"""
     body = enum_body("Chip", "public enum Chip", "public String displayName")
-    return [("tactical_chip_" + n.lower(), tier)
+    return [(tier.lower() + "_tactical_chip_" + n.lower(), tier)
             for n, tier in re.findall(r"^\t([A-Z][A-Z0-9_]+)\(ChipTier\.(\w+)\)[,;]$", body, re.M)]
 
 

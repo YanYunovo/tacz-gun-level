@@ -3,14 +3,18 @@ package com.eternal.gunlevel.mixin;
 import com.eternal.gunlevel.GunLevelData;
 import com.eternal.gunlevel.GunLevelMod;
 import com.eternal.gunlevel.effect.Chip;
+import com.eternal.gunlevel.effect.ExtremeFireState;
 import com.eternal.gunlevel.effect.MedalState;
 import com.eternal.gunlevel.item.GunChipData;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * 勇者无惧的代价：主手拿着装了这颗芯片的枪时，受到的伤害放大 15%。
@@ -26,6 +30,13 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
  */
 @Mixin(LivingEntity.class)
 public class LivingEntityBraveryMixin {
+
+	@Inject(method = "damage(Lnet/minecraft/entity/damage/DamageSource;F)Z", at = @At("HEAD"))
+	private void gunlevel$extremeExplosionHit(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+		if (amount > 0 && source.isIn(net.minecraft.registry.tag.DamageTypeTags.IS_EXPLOSION)) {
+			ExtremeFireState.countExplosionHit(source.getSource());
+		}
+	}
 
 	@ModifyVariable(method = "damage(Lnet/minecraft/entity/damage/DamageSource;F)Z",
 			at = @At("HEAD"), argsOnly = true, ordinal = 0)

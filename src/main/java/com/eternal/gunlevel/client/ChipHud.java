@@ -2,6 +2,7 @@ package com.eternal.gunlevel.client;
 
 import com.eternal.gunlevel.GunLevelMod;
 import com.eternal.gunlevel.effect.Chip;
+import com.eternal.gunlevel.item.GunChipData;
 import com.eternal.gunlevel.util.ChipHints;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
@@ -24,6 +25,11 @@ public final class ChipHud implements HudRenderCallback {
 	private final long[] triggeredAt = new long[CHIPS.length];
 	/** 每颗芯片当前这一行用哪种文案（ChipHints 的 kind） */
 	private final int[] kinds = new int[CHIPS.length];
+	private int burstCharge;
+	private long burstOverloadUntil;
+	private long burstDisabledUntil;
+	private int gogglesPoints;
+	private boolean gogglesActive;
 
 	@Override
 	public void onHudRender(DrawContext context, float tickDelta) {
@@ -38,6 +44,35 @@ public final class ChipHud implements HudRenderCallback {
 		// 行号跟着「当前在显示的第几条」走，不绑芯片序号，
 		// 否则以后芯片种类多于槽位数时，装着的会是靠后的几颗、中间空出一行
 		int row = 0;
+		if (client.world != null && GunChipData.get(client.player.getMainHandStack())
+				.contains(Chip.BURST_SHOT)) {
+			long gameTime = client.world.getTime();
+			Text line;
+			if (gameTime < this.burstOverloadUntil) {
+				line = Text.translatable("msg.tacz_gun_level.burst.overload",
+						seconds(this.burstOverloadUntil - gameTime));
+			} else if (gameTime < this.burstDisabledUntil) {
+				line = Text.translatable("msg.tacz_gun_level.burst.disabled",
+						seconds(this.burstDisabledUntil - gameTime));
+			} else {
+				line = Text.translatable("msg.tacz_gun_level.burst.charge",
+						this.burstCharge, GunLevelMod.CONFIG.chipBurstChargeMax);
+			}
+			context.drawCenteredTextWithShadow(client.textRenderer, line,
+					centerX, baseY - row * LINE_HEIGHT, COLOR);
+			row++;
+		}
+		if (client.world != null && GunChipData.get(client.player.getMainHandStack())
+				.contains(Chip.GOGGLES)) {
+			Text line = this.gogglesActive
+					? Text.translatable("msg.tacz_gun_level.goggles.active",
+							this.gogglesPoints, GunLevelMod.CONFIG.chipGogglesMaxPoints)
+					: Text.translatable("msg.tacz_gun_level.goggles.points",
+							this.gogglesPoints, GunLevelMod.CONFIG.chipGogglesMaxPoints);
+			context.drawCenteredTextWithShadow(client.textRenderer, line,
+					centerX, baseY - row * LINE_HEIGHT, 0x7DF9FF);
+			row++;
+		}
 		for (int i = 0; i < CHIPS.length; i++) {
 			if (now - triggeredAt[i] >= SHOW_MILLIS) {
 				continue;
@@ -53,6 +88,21 @@ public final class ChipHud implements HudRenderCallback {
 					centerX, baseY - row * LINE_HEIGHT, COLOR);
 			row++;
 		}
+	}
+
+	private static String seconds(long ticks) {
+		return String.format(java.util.Locale.ROOT, "%.1f", Math.max(0L, ticks) / 20.0);
+	}
+
+	public void updateBurst(int charge, long overloadUntil, long disabledUntil) {
+		this.burstCharge = charge;
+		this.burstOverloadUntil = overloadUntil;
+		this.burstDisabledUntil = disabledUntil;
+	}
+
+	public void updateGoggles(int points, boolean active) {
+		this.gogglesPoints = points;
+		this.gogglesActive = active;
 	}
 
 	public void show(int chipOrdinal, int kind) {

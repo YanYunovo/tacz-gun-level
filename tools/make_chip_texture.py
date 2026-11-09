@@ -15,19 +15,25 @@ tools/chip_icon_keying.py 抠底），缺图直接报错，免得进游戏变成
 """
 import json
 import os
+import pathlib
 import re
 
 import numpy as np
 from PIL import Image, ImageFilter
 
-SRC = os.path.join("tools", "chip_assets", "tactical_chip_source.png")
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parent
+OTHER = ROOT.parent / "tacz-gun-level-forge"
+SRC = ROOT / "tools" / "chip_assets" / "tactical_chip_source.png"
 # 品级 -> 贴图文件名。金芯片这张由本脚本从 alpha 源图派生；
 # 蓝/紫那两张是黑底渲染图，走 tools/chip_icon_keying.py 抠底后手工拷进来（本脚本只负责发模型）。
 TIER_TEXTURE = {"GOLD": "tactical_chip_gold", "BLUE": "tactical_chip_blue", "PURPLE": "tactical_chip_purple"}
-ASSETS = os.path.join("src", "main", "resources", "assets", "tacz_gun_level")
-OUT_TEX = os.path.join(ASSETS, "textures", "item")
-OUT_MODEL = os.path.join(ASSETS, "models", "item")
-JAVA = os.path.join("src", "main", "java", "com", "eternal", "gunlevel", "effect")
+ASSETS = pathlib.Path("src/main/resources/assets/tacz_gun_level")
+OUT_TEX = ROOT / ASSETS / "textures/item"
+OUT_MODEL = ROOT / ASSETS / "models/item"
+OTHER_OUT_TEX = OTHER / ASSETS / "textures/item"
+OTHER_OUT_MODEL = OTHER / ASSETS / "models/item"
+JAVA = ROOT / "src/main/java/com/eternal/gunlevel/effect"
 SIZE = 128
 # 低于这个 alpha 的算辉光：裁边时不进包围盒，出图后直接清成透明
 SOLID_ALPHA = 40
@@ -36,14 +42,14 @@ MARGIN_RATIO = 0.02
 
 
 def chip_models():
-    """芯片模型：物品 id 由常量名小写拼出来，贴图跟着它自己的品级走。
+    """芯片模型：物品 id 带品质前缀，贴图跟着它自己的品级走。
     （2026-10-24 曾给金芯片逐颗上过专属徽章贴图，实测效果不佳已回退 —— 用户后续会自己画，
     合成管线保留在 tools/make_gold_emblems.py，届时把 chip_models 改回逐颗指向即可。）"""
     src = open(os.path.join(JAVA, "Chip.java"), encoding="utf-8").read()
     body = src[src.index("public enum Chip"):]
     body = body[:body.index("public String displayName")]
     # 连品级一起读出来：每个品级一张贴图，模型得知道自己该引哪张
-    return {("tactical_chip_" + name.lower()): TIER_TEXTURE[tier]
+    return {("%s_tactical_chip_%s" % (tier.lower(), name.lower())): TIER_TEXTURE[tier]
             for name, tier in re.findall(r"^\t([A-Z][A-Z0-9_]+)\(ChipTier\.(\w+)\)[,;]$", body, re.M)}
 
 
@@ -62,15 +68,16 @@ def economy_models():
 
 
 def write_model(item_id, texture):
-    if not os.path.exists(os.path.join(OUT_TEX, texture + ".png")):
+    if not os.path.exists(os.path.join(str(OUT_TEX), texture + ".png")):
         raise SystemExit("贴图缺失：textures/item/%s.png（%s 的模型要引它）" % (texture, item_id))
     model = {"parent": "minecraft:item/generated",
              "textures": {"layer0": "tacz_gun_level:item/" + texture}}
-    path = os.path.join(OUT_MODEL, item_id + ".json")
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(model, f, indent=2)
-        f.write("\n")
-    return path
+    paths = []
+    for out_model in (OUT_MODEL, OTHER_OUT_MODEL):
+        path = out_model / (item_id + ".json")
+        path.write_text(json.dumps(model, indent=2) + "\n", encoding="utf-8")
+        paths.append(path)
+    return paths
 
 
 def crop_to_body(im):
@@ -92,20 +99,24 @@ def crop_to_body(im):
 
 
 def main():
-    os.makedirs(OUT_TEX, exist_ok=True)
-    os.makedirs(OUT_MODEL, exist_ok=True)
+    for directory in (OUT_TEX, OUT_MODEL, OTHER_OUT_TEX, OTHER_OUT_MODEL):
+        directory.mkdir(parents=True, exist_ok=True)
     canvas = crop_to_body(Image.open(SRC).convert("RGBA"))
     tex = canvas.resize((SIZE, SIZE), Image.LANCZOS)
     tex = tex.filter(ImageFilter.UnsharpMask(radius=max(1, SIZE // 64), percent=110, threshold=2))
     arr = np.array(tex)
     arr[..., 3][arr[..., 3] < FRINGE_ALPHA] = 0
-    tex_path = os.path.join(OUT_TEX, TIER_TEXTURE["GOLD"] + ".png")
-    Image.fromarray(arr, "RGBA").save(tex_path)
-    print("写出 %s（%dx%d，本体占画面 %.0f%%）"
-          % (tex_path, SIZE, SIZE, (arr[..., 3] > 16).mean() * 100))
+    image = Image.fromarray(arr, "RGBA")
+    tex_path = OUT_TEX / (TIER_TEXTURE["GOLD"] + ".png")
+    image.save(tex_path)
+    other_tex_path = OTHER_OUT_TEX / (TIER_TEXTURE["GOLD"] + ".png")
+    image.save(other_tex_path)
+    print("写出 %s / %s（%dx%d，本体占画面 %.0f%%）"
+          % (tex_path, other_tex_path, SIZE, SIZE, (arr[..., 3] > 16).mean() * 100))
 
     for item_id, texture in sorted({**chip_models(), **economy_models()}.items()):
-        print("写出 %s" % write_model(item_id, texture))
+        for path in write_model(item_id, texture):
+            print("写出 %s" % path)
 
 
 if __name__ == "__main__":
